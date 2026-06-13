@@ -273,17 +273,30 @@ ul.brut li::before { content: '▸'; color: var(--brutalist-accent); font-weight
 
 /* ---- PRICING SLIDE ---- */
 .price-grid { margin-top: 2.5rem; }
-.price-card { align-items: flex-start; gap: 0.5rem; padding: clamp(1.6rem,3vw,2.4rem); position: relative; justify-content: flex-start; }
+.price-card { align-items: flex-start; gap: 0.4rem; padding: clamp(1.1rem,2.2vw,1.7rem); position: relative; justify-content: flex-start; }
 .price-featured { border: 2px solid var(--brutalist-accent); }
 .price-badge { position: absolute; top: -0.85rem; left: clamp(1.6rem,3vw,2.4rem); background: var(--brutalist-accent); color: var(--brutalist-bg); font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; padding: 0.3rem 0.7rem; }
 .price-tier { font-size: clamp(1.2rem,2vw,1.6rem); font-weight: 800; text-transform: uppercase; letter-spacing: -0.01em; }
 .price-target { font-size: 12px; color: var(--brutalist-muted); text-transform: uppercase; letter-spacing: 0.1em; }
-.price-amt { font-size: clamp(2rem,4vw,3rem); font-weight: 800; letter-spacing: -0.03em; margin-top: 0.8rem; line-height: 1; color: var(--brutalist-accent); }
+.price-amt { font-size: clamp(1.7rem,3.3vw,2.4rem); font-weight: 800; letter-spacing: -0.03em; margin-top: 0.3rem; line-height: 1; color: var(--brutalist-accent); }
 .price-per { font-size: 1rem; color: var(--brutalist-muted); font-weight: 600; }
-.price-icon { width: clamp(40px,4vw,56px); height: auto; color: var(--brutalist-fg); margin-bottom: 0.6rem; }
-.price-list { list-style: none; display: flex; flex-direction: column; gap: 0.6rem; margin-top: 1.1rem; padding-top: 1.1rem; border-top: 1px solid var(--brutalist-border); width: 100%; }
-.price-list li { display: flex; gap: 0.6rem; font-size: clamp(0.9rem,1.2vw,1.05rem); text-transform: none; letter-spacing: 0.01em; color: var(--brutalist-fg); line-height: 1.4; }
+.price-icon { width: clamp(32px,3vw,42px); height: auto; color: var(--brutalist-fg); margin-bottom: 0.3rem; }
+.price-list { list-style: none; display: flex; flex-direction: column; gap: 0.3rem; margin-top: 0.6rem; padding-top: 0.6rem; border-top: 1px solid var(--brutalist-border); width: 100%; }
+.price-list li { display: flex; gap: 0.45rem; font-size: clamp(0.78rem,1vw,0.9rem); text-transform: none; letter-spacing: 0.01em; color: var(--brutalist-fg); line-height: 1.3; }
 .price-list li::before { content: '✓'; color: var(--brutalist-accent); font-weight: 800; flex-shrink: 0; }
+.price-list li.price-base { color: var(--brutalist-muted); font-weight: 700; text-transform: uppercase; font-size: clamp(10px,0.95vw,12px); letter-spacing: 0.06em; }
+.price-list li.price-base::before { content: '↳'; }
+.price-layer { align-self: stretch; text-align: center; font-size: clamp(10px,1vw,12px); font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--brutalist-accent); border: 1px solid var(--brutalist-accent); padding: 0.3rem 0.5rem; margin-bottom: 0.7rem; }
+.price-layer-hi { background: var(--brutalist-accent); color: var(--brutalist-bg); }
+.plg-flow { display: flex; align-items: center; justify-content: center; gap: clamp(0.5rem,1.5vw,1.4rem); margin: 0 0 1.4rem; flex-wrap: wrap; }
+.plg-step { font-size: clamp(11px,1.1vw,14px); color: var(--brutalist-fg); text-transform: none; letter-spacing: 0.01em; }
+.plg-step .plg-n { font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--brutalist-accent); margin-right: 0.4rem; }
+.plg-arrow { color: var(--brutalist-accent); font-weight: 800; font-size: 16px; }
+.plg-upsell { margin: 0.4rem 0 0; }
+.plg-upsell-bar { width: 100%; height: 14px; display: block; }
+.plg-upsell-label { display: flex; align-items: center; justify-content: space-between; margin-top: 0.3rem; }
+.plg-upsell-l, .plg-upsell-r { font-size: clamp(10px,1vw,12px); color: var(--brutalist-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.plg-upsell-c { font-size: clamp(10px,1vw,12px); font-weight: 800; text-transform: uppercase; letter-spacing: 0.16em; color: var(--brutalist-accent); }
 
 /* ---- ECON SLIDE ---- */
 .econ-grid { margin-top: 2.5rem; }
@@ -372,6 +385,44 @@ ul.brut li::before { content: '▸'; color: var(--brutalist-accent); font-weight
 .cta { justify-content: center; align-items: center; text-align: center; }
 .cta .big { font-size: clamp(2rem,6vw,4.5rem); }
 .cta .line { font-size: clamp(0.95rem,1.8vw,1.2rem); color: var(--brutalist-muted); text-transform: none; margin-top: 1.4rem; max-width: 54ch; line-height: 1.55; }
+
+/* ---- DEUX PRODUITS SLIDE ---- */
+.dp-row { display: flex; align-items: stretch; justify-content: center; gap: clamp(1rem,3vw,2.5rem); margin-top: clamp(1.5rem,4vh,3rem); }
+.dp-side { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0.7rem; border: 1px solid var(--brutalist-border); background: var(--brutalist-bg); padding: clamp(1.4rem,3vw,2.4rem) clamp(1.2rem,2.5vw,2rem); }
+.dp-art { width: 100%; max-width: 320px; height: auto; color: var(--brutalist-fg); }
+.dp-vpn { font-size: clamp(11px,1vw,13px); color: var(--brutalist-muted); text-transform: none; letter-spacing: 0.01em; margin-bottom: 0.3rem; }
+.dp-tag { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; color: var(--brutalist-accent); }
+.dp-head { font-size: clamp(1.1rem,1.8vw,1.5rem); font-weight: 800; text-transform: uppercase; letter-spacing: -0.01em; line-height: 1.1; }
+.dp-list { margin-top: 0.6rem; align-items: flex-start; text-align: left; }
+.dp-list li { font-size: clamp(12px,1.1vw,14px); }
+.dp-split { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem; flex: 0 0 auto; }
+.dp-split-line { width: 2px; flex: 1 1 auto; background: var(--brutalist-accent); min-height: 30px; }
+.dp-split-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--brutalist-accent); text-align: center; line-height: 1.1; }
+.dp-stats { display: flex; gap: 1px; background: var(--brutalist-border); border: 1px solid var(--brutalist-border); margin-top: clamp(1.2rem,3vh,2rem); }
+.dp-stat { flex: 1; background: var(--brutalist-bg); padding: clamp(0.9rem,2vw,1.4rem) clamp(1rem,2vw,1.6rem); display: flex; flex-direction: column; gap: 0.3rem; }
+.dp-stat-v { font-size: clamp(1.6rem,3.2vw,2.6rem); font-weight: 800; letter-spacing: -0.03em; color: var(--brutalist-accent); line-height: 1; }
+.dp-stat-k { font-size: clamp(11px,1vw,13px); color: var(--brutalist-muted); text-transform: none; letter-spacing: 0.01em; line-height: 1.3; }
+.dp-src { font-size: clamp(9px,0.85vw,11px); color: var(--brutalist-muted); text-transform: none; letter-spacing: 0.02em; margin-top: 0.5rem; }
+@media (max-width: 820px) { .dp-stats { flex-direction: column; } }
+@media (max-width: 820px) {
+  .dp-row { flex-direction: column; }
+  .dp-split { flex-direction: row; }
+  .dp-split-line { width: auto; height: 2px; min-height: 0; flex: 1 1 auto; }
+}
+
+/* ---- ICP CARDS SLIDE ---- */
+.icp-grid { margin-top: clamp(1.6rem,4vh,2.8rem); }
+.icp-card { align-items: flex-start; gap: 0.5rem; padding: clamp(1.2rem,2.2vw,1.9rem); position: relative; justify-content: flex-start; }
+.icp-card-hi { border: 2px solid var(--brutalist-accent); }
+.icp-badge { position: absolute; top: -0.8rem; left: clamp(1.2rem,2.2vw,1.9rem); background: var(--brutalist-accent); color: var(--brutalist-bg); font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; padding: 0.25rem 0.6rem; }
+.icp-icon { width: clamp(34px,3.5vw,46px); height: auto; color: var(--brutalist-fg); margin-bottom: 0.4rem; }
+.icp-name { font-size: clamp(1.05rem,1.7vw,1.4rem); font-weight: 800; text-transform: uppercase; letter-spacing: -0.01em; line-height: 1; }
+.icp-who { font-size: clamp(10px,1vw,12px); color: var(--brutalist-muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.icp-list { list-style: none; display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.9rem; padding-top: 0.9rem; border-top: 1px solid var(--brutalist-border); width: 100%; }
+.icp-list li { font-size: clamp(12px,1.1vw,14px); text-transform: none; letter-spacing: 0.01em; line-height: 1.35; color: var(--brutalist-fg); }
+.icp-k { display: block; font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.1em; color: var(--brutalist-muted); }
+.icp-tier { margin-top: auto; padding-top: 0.9rem; font-size: clamp(12px,1.2vw,15px); font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--brutalist-fg); }
+.icp-tier-hi { color: var(--brutalist-accent); }
 
 /* ---- NAV BAR ---- */
 #nav {
@@ -652,7 +703,7 @@ ul.brut li::before { content: '▸'; color: var(--brutalist-accent); font-weight
       </div>
     </div>
 
-    <p class="prob-foot">Proxy réseau, pas de SDK : <span class="accent">déploiement &lt; 2 min, capture exhaustive, fail-open.</span></p>
+    <p class="prob-foot">Proxy réseau, pas de SDK : <span class="accent">déploiement &lt; 2 min, capture exhaustive.</span></p>
   </section>
 
   <!-- 4 · HOW IT WORKS -->
@@ -727,7 +778,7 @@ ul.brut li::before { content: '▸'; color: var(--brutalist-accent); font-weight
       <div class="trac-col">
         <div class="trac-head trac-head-ok">✓ Livré</div>
         <div class="trac-chips">
-          <span class="trac-chip">Proxy MITM · fail-open</span>
+          <span class="trac-chip">Proxy MITM</span>
           <span class="trac-chip">Multi-provider ×5</span>
           <span class="trac-chip">Shadow AI detection</span>
           <span class="trac-chip">Ingestion Postgres</span>
@@ -769,7 +820,7 @@ ul.brut li::before { content: '▸'; color: var(--brutalist-accent); font-weight
         </div>
         <div class="mkt-fig">
           <svg class="mkt-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="20" width="10" height="20"/><rect x="19" y="12" width="10" height="28"/><rect x="30" y="24" width="10" height="16"/><path d="M6 40h36"/></svg>
-          <div><div class="mkt-tag">Adressable</div><div class="mkt-v">3 Md€</div><div class="mkt-k">Entreprises ≥ 250 employés, atteignables par un proxy SaaS</div></div>
+          <div><div class="mkt-tag">Adressable</div><div class="mkt-v">3 Md€</div><div class="mkt-k">Entreprises avec VPN (dès ~20 pers), déployables par 1 proxy</div></div>
         </div>
         <div class="mkt-fig">
           <svg class="mkt-icon" viewBox="0 0 48 48" fill="none" stroke="var(--brutalist-accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="24" r="18"/><circle cx="24" cy="24" r="10"/><circle cx="24" cy="24" r="2.5" fill="var(--brutalist-accent)" stroke="none"/></svg>
@@ -778,57 +829,220 @@ ul.brut li::before { content: '▸'; color: var(--brutalist-accent); font-weight
       </div>
     </div>
 
-    <p class="prob-foot">L'<span class="accent">AI Act</span> rend la gouvernance obligatoire — le budget est déjà débloqué côté DSI &amp; conformité.</p>
+    <div class="dp-stats">
+      <div class="dp-stat"><span class="dp-stat-v">98%</span><span class="dp-stat-k">des orgs ont du Shadow AI · 18% ont une politique</span></div>
+      <div class="dp-stat"><span class="dp-stat-v">23 Md$</span><span class="dp-stat-k">dépense GenAI entreprise 2025 (×4 en 2 ans)</span></div>
+      <div class="dp-stat"><span class="dp-stat-v">25%</span><span class="dp-stat-k">seulement des projets IA atteignent le ROI</span></div>
+    </div>
+
+    <p class="prob-foot">Dépense IA qui explose, ROI rarement atteint, Shadow AI massif et non couvert : <span class="accent">la gouvernance devient un besoin</span>, pas une option.</p>
+  </section>
+
+  <!-- 6bis · DEUX PRODUITS / ICP -->
+  <section class="slide">
+    <div class="eyebrow">06 — Deux produits</div>
+    <h2 class="slide-title">Une seule techno, deux façons de la poser</h2>
+
+    <div class="dp-row">
+
+      <!-- SELF-SERVE : une machine, install manuelle -->
+      <div class="dp-side">
+        <svg class="dp-art" viewBox="0 0 240 132" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-label="Une machine, setup manuel répété" role="img">
+          <rect x="74" y="24" width="92" height="60" rx="4"/>
+          <path d="M120 84v12M100 108h40M120 96h18"/>
+          <circle cx="120" cy="54" r="13" stroke="var(--brutalist-accent)"/>
+          <circle cx="120" cy="54" r="4" fill="var(--brutalist-accent)" stroke="none"/>
+          <path d="M178 112c14-8 18-22 10-30" stroke="var(--brutalist-accent)" stroke-width="3"/>
+          <circle cx="188" cy="114" r="5" fill="var(--brutalist-accent)" stroke="none"/>
+        </svg>
+        <div class="dp-vpn">×&nbsp;une install par machine, à la main</div>
+        <div class="dp-tag">Produit 1 · Self-serve</div>
+        <div class="dp-head">Install <span class="accent">à la main</span>, par machine</div>
+        <ul class="brut dp-list">
+          <li><b>ICP-1 · Dev solo</b> — Free</li>
+          <li><b>ICP-2 · Équipe jusqu'à 25</b> — Starter</li>
+        </ul>
+      </div>
+
+      <!-- séparateur : le manuel ne scale plus -->
+      <div class="dp-split">
+        <span class="dp-split-line"></span>
+        <span class="dp-split-label">&gt;25<br/>users</span>
+        <span class="dp-split-line"></span>
+      </div>
+
+      <!-- ENTREPRISE : tout le parc poussé par GPO -->
+      <div class="dp-side">
+        <svg class="dp-art" viewBox="0 0 240 140" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" aria-label="Tout le parc passe par un seul proxy derrière le VPN" role="img">
+          <g>
+            <rect x="14" y="6" width="44" height="28" rx="3"/><path d="M36 34v7M27 45h18"/>
+            <rect x="98" y="6" width="44" height="28" rx="3"/><path d="M120 34v7M111 45h18"/>
+            <rect x="182" y="6" width="44" height="28" rx="3"/><path d="M204 34v7M195 45h18"/>
+          </g>
+          <path d="M36 47 110 70M120 47v23M204 47 130 70" stroke="var(--brutalist-accent)" stroke-width="2.5"/>
+          <rect x="78" y="70" width="84" height="40" rx="4" stroke="var(--brutalist-accent)" stroke-width="3.5"/>
+          <circle cx="120" cy="90" r="11" stroke="var(--brutalist-accent)"/>
+          <circle cx="120" cy="90" r="3.5" fill="var(--brutalist-accent)" stroke="none"/>
+          <path d="M120 110v18" stroke-dasharray="4 5"/>
+          <path d="M104 128h32" stroke-width="3"/>
+        </svg>
+        <div class="dp-vpn">tout converge vers <b>1 proxy</b> derrière le VPN</div>
+        <div class="dp-tag">Produit 2 · Entreprise</div>
+        <div class="dp-head"><span class="accent">Un seul proxy</span>, tout le parc</div>
+        <ul class="brut dp-list">
+          <li><b>ICP-3 · L'entreprise</b> — Business / Enterprise</li>
+          <li><span class="muted">DSI · CISO · DPO — acheteur ≠ users</span></li>
+        </ul>
+      </div>
+
+    </div>
+
+    <div class="dp-stats">
+      <div class="dp-stat"><span class="dp-stat-v">71%</span><span class="dp-stat-k">des PME 20-500 pers ont déjà un VPN</span></div>
+      <div class="dp-stat"><span class="dp-stat-v">78%</span><span class="dp-stat-k">des orgs &gt;500 pers utilisent un VPN</span></div>
+      <div class="dp-stat"><span class="dp-stat-v">5-25</span><span class="dp-stat-k">users : seuil où le réseau se centralise</span></div>
+    </div>
+    <div class="dp-src">Sources : OpenVPN × TechTarget ESG · SQ Magazine VPN Statistics 2025 · IT GOAT (firewall managé SMB)</div>
+
+    <p class="prob-foot">L'infra (VPN) existe dès ~20 pers. Le trafic sort déjà par là — on y pose <span class="accent">un seul proxy</span> et tout le parc remonte. <span class="muted">(le GPO ne sert qu'à pousser notre certificat CA.)</span></p>
+  </section>
+
+  <!-- 6ter · ICP DÉTAILLÉS -->
+  <section class="slide">
+    <div class="eyebrow">07 — Nos clients</div>
+    <h2 class="slide-title">Quatre clients, un même produit qui grandit</h2>
+
+    <div class="grid4 icp-grid">
+      <div class="cell icp-card">
+        <svg class="icp-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="16" r="9"/><path d="M8 42c0-9 7-14 16-14s16 5 16 14"/></svg>
+        <div class="icp-name">Dev curieux</div>
+        <div class="icp-who">Solo · freelance IA</div>
+        <ul class="icp-list">
+          <li><span class="icp-k">Veut</span> voir sa conso LLM</li>
+          <li><span class="icp-k">Douleur</span> facture opaque</li>
+          <li><span class="icp-k">Setup</span> proxy local, 1 machine</li>
+        </ul>
+        <div class="icp-tier">Free</div>
+      </div>
+
+      <div class="cell icp-card">
+        <svg class="icp-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="17" cy="18" r="7"/><circle cx="33" cy="20" r="6"/><path d="M5 40c0-7 5-11 12-11s12 4 12 11M27 40c0-6 4-10 10-10"/></svg>
+        <div class="icp-name">Petite équipe</div>
+        <div class="icp-who">Lead dev / CTO · ≤25</div>
+        <ul class="icp-list">
+          <li><span class="icp-k">Veut</span> voir + <span class="accent">optimiser</span></li>
+          <li><span class="icp-k">Douleur</span> gaspillage, pas d'alerte</li>
+          <li><span class="icp-k">Setup</span> proxy par machine</li>
+        </ul>
+        <div class="icp-tier">Starter · 49 €</div>
+      </div>
+
+      <div class="cell icp-card icp-card-hi">
+        <div class="icp-badge">Le revenu</div>
+        <svg class="icp-icon" viewBox="0 0 48 48" fill="none" stroke="var(--brutalist-accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 42V14l12-6 12 6v28M8 42h32M16 22h0M16 30h0M24 22h0M24 30h0"/><path d="M32 42V22l8-4v24"/></svg>
+        <div class="icp-name">Entreprise</div>
+        <div class="icp-who">DSI · CISO · Finance · >25</div>
+        <ul class="icp-list">
+          <li><span class="icp-k">Veut</span> gouverner + optimiser le parc</li>
+          <li><span class="icp-k">Douleur</span> Shadow AI, coûts par équipe</li>
+          <li><span class="icp-k">Setup</span> <span class="accent">1 proxy derrière le VPN</span></li>
+        </ul>
+        <div class="icp-tier icp-tier-hi">Business · 390 €+</div>
+      </div>
+
+      <div class="cell icp-card icp-card-hi">
+        <svg class="icp-icon" viewBox="0 0 48 48" fill="none" stroke="var(--brutalist-accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 4 8 11v11c0 12 8 20 16 22 8-2 16-10 16-22V11L24 4Z"/><path d="M24 14v20M16 24h16"/></svg>
+        <div class="icp-name">Grand compte</div>
+        <div class="icp-who">+ DPO · conformité</div>
+        <ul class="icp-list">
+          <li><span class="icp-k">Veut</span> classification perso/pro, re-routing</li>
+          <li><span class="icp-k">Douleur</span> usage à cadrer, traçabilité</li>
+          <li><span class="icp-k">Setup</span> proxy VPN + CA poussé par GPO</li>
+        </ul>
+        <div class="icp-tier icp-tier-hi">Enterprise · devis</div>
+      </div>
+    </div>
+
+    <p class="prob-foot">On <span class="accent">land</span> sur le dev (gratuit), on <span class="accent">expand</span> vers l'équipe (optimisation), on <span class="accent">convertit</span> à l'entreprise (gouvernance + conformité).</p>
   </section>
 
   <!-- 7 · BUSINESS MODEL / PRICING -->
   <section class="slide">
-    <div class="eyebrow">06 — Business model</div>
-    <h2 class="slide-title">Un abonnement, qui grandit avec l'usage</h2>
+    <div class="eyebrow">08 — Business model · Product-Led Growth</div>
+    <h2 class="slide-title">Chaque palier empile une couche de valeur</h2>
+    <p class="slide-sub" style="margin-bottom:clamp(3rem,9vh,7rem);">Product-Led Growth : le produit gratuit fait l'acquisition seul. À chaque palier, on empile une couche de valeur — visibilité → optimisation → gouvernance → conformité.</p>
 
-    <div class="grid3 price-grid">
+    <div class="plg-flow" style="margin-bottom:1.4rem;">
+      <span class="plg-step"><span class="plg-n">1 · LAND</span> le dev s'installe seul (gratuit)</span>
+      <span class="plg-arrow">→</span>
+      <span class="plg-step"><span class="plg-n">2 · EXPAND</span> l'équipe paie l'optimisation</span>
+      <span class="plg-arrow">→</span>
+      <span class="plg-step"><span class="plg-n">3 · CONVERT</span> l'entreprise déploie + gouverne</span>
+    </div>
+
+    <div class="grid4 price-grid">
       <div class="cell price-card">
+        <div class="price-layer">Visibilité</div>
+        <svg class="price-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="24" r="18"/><path d="M24 16v16M16 24h16"/></svg>
+        <div class="price-tier">Free</div>
+        <div class="price-target">Dev solo</div>
+        <div class="price-amt">0 €<span class="price-per">/mois</span></div>
+        <ul class="price-list">
+          <li>Conso models / tokens / coût / CO₂</li>
+          <li>1 user · 10 M tokens · 7 jours</li>
+        </ul>
+      </div>
+      <div class="cell price-card">
+        <div class="price-layer">+ Optimisation</div>
         <svg class="price-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 6 8 14v10c0 9 7 15 16 18 9-3 16-9 16-18V14L24 6Z"/></svg>
         <div class="price-tier">Starter</div>
-        <div class="price-target">PME / 1 équipe</div>
-        <div class="price-amt">500 €<span class="price-per">/mois</span></div>
+        <div class="price-target">Petite équipe ≤25</div>
+        <div class="price-amt">49 €<span class="price-per">/mois</span></div>
         <ul class="price-list">
-          <li>50 sièges inclus</li>
-          <li>Analytics + Shadow AI</li>
-          <li>Facturation à l'usage au-delà</li>
+          <li class="price-base">tout Free, +</li>
+          <li><span class="accent">optimisation</span> (reco modèle) · alertes</li>
+          <li>≤25 users · 100 M tokens · 30j</li>
         </ul>
       </div>
       <div class="cell price-card price-featured">
-        <div class="price-badge">Le plus courant</div>
+        <div class="price-badge">Entreprise</div>
+        <div class="price-layer price-layer-hi">+ Gouvernance</div>
         <svg class="price-icon" viewBox="0 0 48 48" fill="none" stroke="var(--brutalist-accent)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 4 8 12v12c0 11 7 18 16 20 9-2 16-9 16-20V12L24 4Z"/><path d="M17 24l5 5 9-11"/></svg>
         <div class="price-tier">Business</div>
-        <div class="price-target">ETI</div>
-        <div class="price-amt">2 500 €<span class="price-per">/mois</span></div>
+        <div class="price-target">&gt;25 users · derrière VPN</div>
+        <div class="price-amt">390 €<span class="price-per">/mois + siège</span></div>
         <ul class="price-list">
-          <li>250 sièges inclus</li>
-          <li>Reporting CO₂ inclus</li>
-          <li>Options Conformité &amp; DLP</li>
+          <li class="price-base">tout Starter, +</li>
+          <li>1 proxy = tout le parc · Shadow AI actif</li>
+          <li>Attribution équipe · chargeback · 13 mois</li>
         </ul>
       </div>
       <div class="cell price-card">
+        <div class="price-layer">+ Conformité</div>
         <svg class="price-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 4 6 11v11c0 12 8 20 18 22 10-2 18-10 18-22V11L24 4Z"/><path d="M24 14v20M16 24h16" stroke="var(--brutalist-accent)"/></svg>
         <div class="price-tier">Enterprise</div>
         <div class="price-target">Grand compte</div>
-        <div class="price-amt">8 000 €<span class="price-per">+/mois</span></div>
+        <div class="price-amt">sur devis</div>
         <ul class="price-list">
-          <li>1 000 sièges inclus</li>
-          <li>Tarif usage dégressif</li>
-          <li>Console DPO complète</li>
+          <li class="price-base">tout Business, +</li>
+          <li>Classification perso/pro (RAG) · re-routing</li>
+          <li>Console DPO · kill-switch · volume négocié</li>
         </ul>
       </div>
     </div>
 
-    <p class="prob-foot">Abonnement = revenu prévisible. Usage + add-ons (<span class="accent">Shadow AI · Conformité</span>) = expansion automatique du compte.</p>
+    <div class="plg-upsell">
+      <svg class="plg-upsell-bar" viewBox="0 0 1000 16" preserveAspectRatio="none" aria-hidden="true">
+        <line x1="2" y1="8" x2="980" y2="8" stroke="var(--brutalist-accent)" stroke-width="2.5"/>
+        <path d="M978 2 L996 8 L978 14 Z" fill="var(--brutalist-accent)"/>
+      </svg>
+      <div class="plg-upsell-label"><span class="plg-upsell-l">Acquisition open-source &amp; gratuite</span><span class="plg-upsell-c">UP-SELLING</span><span class="plg-upsell-r">Contrat entreprise</span></div>
+    </div>
   </section>
 
   <!-- 8 · UNIT ECONOMICS -->
   <section class="slide">
-    <div class="eyebrow">07 — Économie d'un client</div>
+    <div class="eyebrow">09 — Économie d'un client</div>
     <h2 class="slide-title">Chaque client est très rentable</h2>
     <p class="slide-sub">Sur un compte type « Business » (entreprise de taille intermédiaire).</p>
 
@@ -839,44 +1053,44 @@ ul.brut li::before { content: '▸'; color: var(--brutalist-accent); font-weight
       </div>
       <div class="cell econ-card">
         <svg class="econ-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 38 18 24l8 7 16-19" stroke="var(--brutalist-accent)"/><path d="M34 12h8v8"/></svg>
-        <div class="econ-v">40×</div><div class="econ-k">Valeur client / coût d'acquisition</div><div class="econ-note">Un client rapporte ~40× ce qu'il coûte à signer</div>
+        <div class="econ-v">26×</div><div class="econ-k">Valeur client / coût d'acquisition</div><div class="econ-note">Un client entreprise rapporte ~26× ce qu'il coûte à signer</div>
       </div>
       <div class="cell econ-card">
         <svg class="econ-icon" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="24" r="18"/><path d="M24 14v10l7 4" stroke="var(--brutalist-accent)"/></svg>
-        <div class="econ-v">1,5 mois</div><div class="econ-k">Retour sur acquisition</div><div class="econ-note">Le client est rentabilisé en 6 semaines</div>
+        <div class="econ-v">2,3 mois</div><div class="econ-k">Retour sur acquisition</div><div class="econ-note">Le client entreprise est rentabilisé en ~2 mois</div>
       </div>
     </div>
 
     <div class="econ-arpa">
-      <span class="econ-arpa-k">Revenu moyen par client</span>
-      <span class="econ-arpa-v">≈ 4 700 €<span class="price-per"> / mois</span></span>
-      <span class="econ-arpa-x">soit ~57 k€ / an, abonnement + usage + options</span>
+      <span class="econ-arpa-k">Revenu moyen par compte entreprise</span>
+      <span class="econ-arpa-v">≈ 3 325 €<span class="price-per"> / mois</span></span>
+      <span class="econ-arpa-x">soit ~40 k€ / an, plateforme + sièges + usage + modules</span>
     </div>
   </section>
 
   <!-- 9 · ARR TRAJECTORY -->
   <section class="slide">
-    <div class="eyebrow">08 — La trajectoire</div>
+    <div class="eyebrow">10 — La trajectoire</div>
     <h2 class="slide-title">De 1 à 22 M€ en 3 ans</h2>
 
     <div class="arr-chart">
       <div class="arr-col">
         <div class="arr-amt">1,1 M€</div>
-        <div class="arr-bar" style="height:14%"><span class="arr-clients">25 clients</span></div>
+        <div class="arr-bar" style="height:14%"><span class="arr-clients">3k free · 17 entr.</span></div>
         <div class="arr-year">An 1</div>
-        <div class="arr-detail">Premiers payants · design partners</div>
+        <div class="arr-detail">Self-serve viral · premiers comptes entreprise</div>
       </div>
       <div class="arr-col">
         <div class="arr-amt">6,5 M€</div>
-        <div class="arr-bar" style="height:45%"><span class="arr-clients">110 clients</span></div>
+        <div class="arr-bar" style="height:45%"><span class="arr-clients">12k free · 100 entr.</span></div>
         <div class="arr-year">An 2</div>
-        <div class="arr-detail">Sales structurée + self-serve</div>
+        <div class="arr-detail">Funnel PLG mature + sales entreprise</div>
       </div>
       <div class="arr-col">
         <div class="arr-amt accent">22 M€</div>
-        <div class="arr-bar arr-bar-hi" style="height:100%"><span class="arr-clients arr-clients-hi">320 clients</span></div>
+        <div class="arr-bar arr-bar-hi" style="height:100%"><span class="arr-clients arr-clients-hi">30k free · 325 entr.</span></div>
         <div class="arr-year">An 3</div>
-        <div class="arr-detail">Expansion options · gros comptes</div>
+        <div class="arr-detail">Expansion modules · conversion self-serve → entreprise</div>
       </div>
       <svg class="arr-trend" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         <polyline points="16,86 50,55 84,8" fill="none" stroke="var(--brutalist-accent)" stroke-width="1" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/>

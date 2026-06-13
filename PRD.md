@@ -1,6 +1,6 @@
 # PRD — Enterprise AI Governance & Analytics Platform
 
-**Status:** Target | **Owner:** Hackathon team | **Date:** 2026-06-13 | **Version:** 3.2
+**Status:** Target | **Owner:** Hackathon team | **Date:** 2026-06-13 | **Version:** 3.3
 
 ---
 
@@ -13,6 +13,8 @@ Plateforme de **gouvernance et analytics de l'usage IA** des employés d'une ent
 3. **Classification perso/pro (RAG)** — un pipeline RAG analyse les usages pour distinguer usage **professionnel** vs **personnel**, et **re-router** si besoin (ex: bloquer/rediriger un usage perso hors du compte entreprise).
 
 **Tension centrale (traitée en §6 RGPD):** les piliers 1-2 sont metadata-only et défendables. Le pilier 3 (classification perso/pro) **nécessite d'analyser le contenu des prompts** → bascule juridique majeure. Ce PRD documente quand c'est licite et sous quelles conditions strictes.
+
+**Modèle GTM (cf. §3bis):** deux produits selon le déploiement du proxy — **Self-serve** (freemium PLG, install manuelle par machine, ICP-1/2) et **Entreprise** (un seul proxy posé derrière le VPN couvre tout le parc ; le GPO ne pousse que le certificat CA, ICP-3). Le free montre la conso, le payant débloque l'optimisation et la gouvernance. Unité de ressources : **compte → workspace → clé d'ingestion** (modèle GCP).
 
 ---
 
@@ -81,6 +83,144 @@ Les entreprises adoptant l'IA font face à 3 angles morts:
 | DPO | Garantir conformité RGPD du dispositif lui-même | DPIA, registre, finalités tracées, droits respectés |
 | Team Lead | Optimiser conso/modèle de ses apps | Vue par app/modèle, coût/latence |
 | Employé | Connaître sa conso, comprendre les règles | Vue self-service + transparence sur ce qui est analysé |
+
+---
+
+## 3bis) Go-to-market, ICP & modèle workspace
+
+> Détails complets : [ICP.md](ICP.md), [BUSINESS_MODEL.md](BUSINESS_MODEL.md), [WORKSPACE_CONCEPT.md](WORKSPACE_CONCEPT.md).
+
+### Deux produits, une frontière technique
+
+Aery se décline en **deux produits** qui répondent au même besoin à deux échelles. Ce qui les sépare n'est pas marketing mais **technique** : le proxy s'installe après la sortie réseau (egress), donc son mode de déploiement dépend de l'infra de l'organisation.
+
+| | Produit 1 — Self-serve | Produit 2 — Entreprise |
+|---|------------------------|------------------------|
+| **Déploiement** | Proxy installé **manuellement, par machine** | **Un seul proxy** posé derrière le VPN ; le trafic du parc y passe automatiquement (le GPO ne pousse que le certificat CA) |
+| **Scale** | Casse vite (N machines = N setups) | Des centaines de postes en une policy |
+| **Périmètre vu** | Ses propres usages | L'org entière, par user/équipe |
+| **Valeur** | Visibilité conso | Visibilité **+ optimisation + Shadow AI + compliance** |
+| **Charnière** | ≤ 25 users (install manuelle tient) | **> 25 users** : les installs manuelles ne scalent plus → Business (1 proxy derrière le VPN couvre tout) |
+
+> **Moat de déploiement :** une organisation qui veut couvrir tout son parc ne peut pas refaire l'install poste par poste → elle pose **un seul proxy derrière son VPN** = produit Entreprise payant. Le free ne scale pas *par construction* (une install par machine).
+
+> **Règle de transition (pas de trou 25-100) :** on bascule self-serve → Business **dès > 25 users**, car c'est là que le setup manuel craque — indépendamment du nombre total d'employés. Business démarre bas (390 €, 50 sièges inclus) et grandit au siège.
+
+### Les 3 ICP
+
+| ICP | Produit | Profil | JTBD | Acheteur = user ? |
+|-----|---------|--------|------|-------------------|
+| **ICP-1 · Dev curieux** | Self-serve (Free) | Dev solo / freelance IA | "Combien je dépense, sur quels modèles ?" | Oui |
+| **ICP-2 · Petite équipe tech** | Self-serve (Starter) | Lead dev / CTO ≤ ~25 pers | "Voir + optimiser la conso de l'équipe" | Oui (le lead) |
+| **ICP-3 · L'entreprise** | Entreprise | DSI / CISO / Finance / DPO, >25 users (sweet spot ≥ ~100) | "Gouverner + optimiser + sécuriser + se conformer sur tout le parc" | Non (acheteur ≠ users) |
+
+### Modèle freemium — la règle : le free montre, le payant optimise
+
+| Palier | Prix | Users | Tokens/mois | Historisation | Débloque |
+|--------|------|-------|-------------|---------------|----------|
+| **Free** | 0 € | 1 | ≤ 10 M | 7 j | Visibilité seule (conso/coût/CO2) |
+| **Starter** | 49 €/mois | ≤ 25 | 100 M | 30 j | + **optimisation** · alertes · export |
+| **Business** | 390 €/mois + 5 €/siège | >25 | 1 Md+ | 13 mois | + 1 proxy couvre tout le parc · Shadow AI actif · attribution équipe · chargeback |
+| **Enterprise** | sur devis | illimité | négocié | 13 mois+ | + Console DPO/compliance (RAG perso/pro, re-routing, DPIA, kill-switch, cloison DPO) |
+
+4 leviers de limite free→payant : **utilisateurs · tokens · historisation · fonctionnalités (l'optimisation est payante).**
+
+### Modèle workspace (hiérarchie type GCP)
+
+```
+COMPTE (org)         ← facturation + quota (le palier s'applique ICI)   ≈ GCP Organization
+  └─ WORKSPACE       ← projet isolé (app / env / client / équipe)        ≈ GCP Project
+       └─ CLÉ        ← URL d'ingestion dédiée + clé par membre/machine   ≈ Service account
+```
+
+- **Quota porté par le compte (org)**, pas par le workspace → pas de contournement en multipliant les workspaces.
+- **Clé d'ingestion par membre/machine** + URL dédiée → attribution fine de qui consomme quoi ; clés révocables/rotables.
+- **Self-serve :** clé copiée à la main dans la config proxy de chaque machine. **Entreprise :** un seul proxy derrière le VPN ; le CA est poussé aux postes par GPO.
+- Cohérence FR3 : la résolution `clé → membre` fournit le `user_id` (remplace/complète le header `X-User-Id`).
+
+---
+
+## 3ter) Spec d'implémentation — Org / Workspace / Clé (pour le dev)
+
+> Spec concrète à implémenter. Hiérarchie : **Account (org)** → **Workspace** → **Ingestion key**. Tables : §8. Concept détaillé : [WORKSPACE_CONCEPT.md](WORKSPACE_CONCEPT.md).
+
+### 3ter.1 Entités & invariants
+
+| Entité | Porte | Invariants (à enforcer en code) |
+|--------|-------|---------------------------------|
+| **`accounts`** (org) | `plan`, quotas (`quota_tokens_month`, `quota_users`, `retention_days`), billing | Unité de facturation. **Le quota s'applique ICI**, jamais au workspace. Le `plan` détermine les valeurs de quota (table de mapping §3ter.5). |
+| **`workspaces`** | nom, `account_id` (FK) | Isolation logique. **Tout `event` appartient à exactement 1 workspace.** Les données ne fuient jamais entre workspaces (toute requête analytics filtre par `workspace_id` ∈ workspaces du compte). |
+| **`members`** | email, `role` (RBAC), `account_id` (FK) | Un membre appartient à 1 compte. Rôles : `owner|admin|member|dpo`. |
+| **`ingestion_keys`** | `secret_hash`, `workspace_id` (FK), `member_id` (FK nullable), `label`, `revoked_at` | **1 clé = 1 URL d'ingestion dédiée.** Distribuée par membre/machine. Révocable seule (n'affecte rien d'autre). Le secret n'est **jamais** stocké en clair (hash only). |
+
+**Règle de quota anti-contournement (dure) :** un compte Free qui crée 3 workspaces partage **le même** quota compte (10 M tokens, 1 user). Multiplier les workspaces ne contourne rien. Le comptage `quota_users` = `COUNT(DISTINCT member_id)` ayant émis sur **tout** le compte, pas par workspace.
+
+### 3ter.2 Résolution clé → attribution (le chemin chaud)
+
+À chaque event ingéré, le backend résout l'identité depuis la clé. Algorithme :
+
+```
+POST https://ingest.<host>/w/<workspace_id>/<key_id>   (Authorization: Bearer <secret>)
+  1. lookup ingestion_keys WHERE id=<key_id> AND workspace_id=<workspace_id>
+  2. si introuvable OU revoked_at IS NOT NULL          → 401, drop (fail-open côté proxy)
+  3. verify hash(secret) == secret_hash               → sinon 401
+  4. résoudre: account_id = workspace.account_id
+               user_id    = ingestion_keys.member_id   (peut être NULL → event non attribué nominativement)
+  5. enforcement quota (§3ter.4) sur account_id
+  6. insert events { org_id=account_id, workspace_id, user_id, ... }
+```
+
+> Ceci **remplace/complète le header `X-User-Id` du FR3** : l'attribution vient de la clé, pas d'un header que le client peut falsifier. En entreprise, le proxy unique derrière le VPN résout en plus l'identité du poste (AD) → renseigne `user_id` même sans clé par-personne.
+
+### 3ter.3 API REST (console self-serve)
+
+| Méthode | Endpoint | Effet |
+|---------|----------|-------|
+| `POST` | `/api/accounts` | crée le compte (à l'inscription), `plan=free` par défaut |
+| `POST` | `/api/workspaces` | crée un workspace dans le compte courant |
+| `GET` | `/api/workspaces` | liste les workspaces du compte (filtré par `account_id` du JWT) |
+| `POST` | `/api/workspaces/:id/keys` | génère une clé → **réponse contient le secret EN CLAIR une seule fois** + l'URL d'ingestion dédiée + un snippet de config proxy prêt à coller |
+| `DELETE` | `/api/keys/:id` | révoque (`revoked_at = now()`) — la clé cesse d'être acceptée < délai de cache |
+| `GET` | `/api/workspaces/:id/analytics/summary` | KPIs du workspace (cf. §7bis), scoping strict `workspace_id` |
+
+**Génération de clé :** `secret = random(32 bytes)`, stocker `secret_hash = hash(secret)`, renvoyer `secret` au client **une seule fois**. Le client ne pourra plus le récupérer (re-génération = nouvelle clé).
+
+### 3ter.4 Enforcement du quota (porté par `accounts`)
+
+Vérifié à l'ingestion, sur `account_id` :
+
+| Quota | Check | Dépassement |
+|-------|-------|-------------|
+| `quota_users` | `COUNT(DISTINCT member_id)` émetteurs sur le compte | refuser d'attribuer un nouveau user (event ingéré en `user_id=NULL` ou rejeté selon policy) ; bannière "limite users → upgrade" |
+| `quota_tokens_month` | `SUM(tokens_in+tokens_out)` mois courant sur le compte | continuer d'ingérer mais marquer `over_quota` ; throttle/upsell — **ne jamais bloquer le trafic LLM** (fail-open) |
+| `retention_days` | purge des `events` plus vieux que `retention_days` du plan | job de purge périodique par compte |
+
+> Principe : un dépassement de quota **n'interrompt jamais le forward LLM** (FR proxy fail-open). Il dégrade l'ingestion/rétention et déclenche l'upsell.
+
+### 3ter.5 Mapping plan → quota (à seeder)
+
+| `plan` | `quota_users` | `quota_tokens_month` | `retention_days` | features débloquées |
+|--------|---------------|----------------------|------------------|---------------------|
+| `free` | 1 | 10 000 000 | 7 | visibilité seule |
+| `starter` | 25 | 100 000 000 | 30 | + optimisation, alertes, export |
+| `business` | NULL (siège) | 1 000 000 000 | 390 | + Shadow AI actif, attribution équipe, chargeback |
+| `enterprise` | NULL | NULL (négocié) | 395+ | + console DPO/compliance (RAG perso/pro, re-routing, kill-switch) |
+
+> Les features par palier sont un **gate applicatif** : ex. les endpoints d'optimisation/Shadow AI renvoient `403 plan_required` si `account.plan` est en-dessous. Garde-fou produit, pas juste de l'UI.
+
+### 3ter.6 Onboarding self-serve (séquence d'API)
+
+```
+1. signup           → POST /api/accounts                    (account créé, plan=free)
+2. créer projet     → POST /api/workspaces                  (workspace_id)
+3. générer clé      → POST /api/workspaces/:id/keys          (secret EN CLAIR + URL + snippet proxy)
+4. installer proxy  → l'utilisateur colle le snippet sur sa machine
+5. trafic LLM       → proxy POST events vers l'URL dédiée    (attribués au member via la clé)
+6. board            → GET /api/workspaces/:id/analytics/summary  (remontée < 5s)
+7. collègue         → nouvelle clé, même workspace → refaire l'install sur sa machine
+```
+
+> Atteindre `quota_users`/`quota_tokens_month` du compte = upsell Starter, puis — pour couvrir tout un parc sans réinstaller poste par poste — Business/Enterprise (un seul proxy derrière le VPN).
 
 ---
 
@@ -406,10 +546,48 @@ Deux niveaux: **fiche utilisateur** (drill-down par employé) et **vue org/équi
 **PostgreSQL** (vanilla, via TypeORM/Prisma côté NestJS):
 
 ```sql
+-- Hiérarchie de ressources (cf. WORKSPACE_CONCEPT.md, ≈ GCP Org → Project → Service account)
+CREATE TABLE accounts (              -- "compte (org)" : porte facturation + quota
+  id          UUID PRIMARY KEY,
+  name        TEXT NOT NULL,
+  plan        TEXT NOT NULL DEFAULT 'free',  -- free|starter|business|enterprise
+  quota_tokens_month  BIGINT,        -- limite tokens/mois (NULL = illimité)
+  quota_users         INT,           -- limite users distincts attribués
+  retention_days      INT NOT NULL DEFAULT 7,
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE workspaces (            -- "projet" isolé
+  id          UUID PRIMARY KEY,
+  account_id  UUID NOT NULL REFERENCES accounts(id),
+  name        TEXT NOT NULL,         -- ex: acme-prod, side-project
+  created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX ON workspaces (account_id);
+
+CREATE TABLE members (               -- utilisateurs d'un compte
+  id          UUID PRIMARY KEY,
+  account_id  UUID NOT NULL REFERENCES accounts(id),
+  email       TEXT,
+  role        TEXT NOT NULL DEFAULT 'member'  -- RBAC: owner|admin|member|dpo
+);
+
+CREATE TABLE ingestion_keys (        -- une clé par membre/machine → URL dédiée + attribution
+  id           UUID PRIMARY KEY,
+  workspace_id UUID NOT NULL REFERENCES workspaces(id),
+  member_id    UUID REFERENCES members(id),
+  label        TEXT,                 -- ex: poste-alice, ci-runner
+  secret_hash  TEXT NOT NULL,
+  created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+  revoked_at   TIMESTAMPTZ           -- révocable/rotable indépendamment
+);
+CREATE INDEX ON ingestion_keys (workspace_id);
+
 CREATE TABLE events (
   id              BIGSERIAL PRIMARY KEY,
-  org_id          UUID NOT NULL,
-  user_id         UUID,
+  org_id          UUID NOT NULL,     -- = account_id
+  workspace_id    UUID,              -- isolation projet (résolu via la clé d'ingestion)
+  user_id         UUID,              -- résolu via ingestion_keys.member_id (cf. FR3)
   app_source      TEXT,
   provider        TEXT NOT NULL,    -- anthropic|openai|google|azure
   model           TEXT NOT NULL,
@@ -427,6 +605,7 @@ CREATE TABLE events (
   ts              TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX ON events (org_id, ts DESC);
+CREATE INDEX ON events (workspace_id, ts DESC);
 CREATE INDEX ON events (user_id, ts DESC);
 
 CREATE TABLE model_co2_factors (
@@ -580,7 +759,7 @@ FROM events GROUP BY 1, org_id, user_id, model;
 
 ---
 
-*PRD v3.2 — 2026-06-13, hackathon 48h. Stack TypeScript de bout en bout: proxy TS (Docker) → NestJS (ingestion + RAG service + auth) → **PostgreSQL + pgvector** (une seule DB) → dashboard Next.js. Repo: monorepo `aery` (backend + proxy en submodules). Pas de queue/worker ni SaaS vectoriel au MVP. 3 piliers: Analytics (metadata) · Shadow AI · RAG perso/pro + re-routing. Kill switch RGPD (FR13) + gate compliance (FR12) implémentés et testés. Cadre RGPD: §6 — analyse de contenu licite seulement sous conditions strictes (intérêt légitime + DPIA + transparence + CSE + finalité sécurité restreinte). Ce document n'est pas un avis juridique.*
+*PRD v3.3 — 2026-06-13, hackathon 48h. (v3.3 : ajout §3ter — spec d'implémentation Org/Workspace/Clé pour le dev : entités+invariants, résolution clé→attribution, API REST, enforcement quota, mapping plan→quota, séquence onboarding.) Stack TypeScript de bout en bout: proxy TS (Docker) → NestJS (ingestion + RAG service + auth) → **PostgreSQL + pgvector** (une seule DB) → dashboard Next.js. Repo: monorepo `aery` (backend + proxy en submodules). Pas de queue/worker ni SaaS vectoriel au MVP. 3 piliers: Analytics (metadata) · Shadow AI · RAG perso/pro + re-routing. Kill switch RGPD (FR13) + gate compliance (FR12) implémentés et testés. Cadre RGPD: §6 — analyse de contenu licite seulement sous conditions strictes (intérêt légitime + DPIA + transparence + CSE + finalité sécurité restreinte). Ce document n'est pas un avis juridique.*
 
 ---
 

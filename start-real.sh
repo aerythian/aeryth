@@ -14,9 +14,28 @@ if [ "${1:-}" = "--down" ]; then
   exit 0
 fi
 
-# Récupère la DERNIÈRE version de chaque submodule (main), pas le commit figé par aery.
-git submodule update --init --recursive
-git submodule foreach 'git checkout main && git pull origin main'
+# Surtout PAS de `git submodule update` global: il reset chaque submodule sur le commit
+# figé par aery et DÉTRUIT le travail local non commité (leçon apprise). On n'initialise
+# QUE les submodules réellement absents, puis on synchronise main proprement (ff-only),
+# sans jamais écraser un submodule sale ou en avance.
+for sub in backend frontend proxy; do
+  if [ ! -e "$sub/.git" ]; then
+    echo "  → init submodule manquant: $sub"
+    git submodule update --init "$sub"
+  fi
+done
+
+for sub in backend frontend proxy; do
+  if [ -n "$(git -C "$sub" status --porcelain 2>/dev/null)" ]; then
+    echo "  ⚠️  $sub a des changements non commités → on n'y touche pas (pas de pull)."
+    continue
+  fi
+  # Sur main si possible, fast-forward seulement (jamais de reset destructif).
+  git -C "$sub" checkout main 2>/dev/null || true
+  git -C "$sub" pull --ff-only origin main 2>/dev/null \
+    && echo "  ✓ $sub à jour (main)" \
+    || echo "  ⚠️  $sub: pull non fast-forward → laissé tel quel."
+done
 [ -f backend/.env ] || { echo "backend/.env manquant — lance ./start.sh une fois d'abord."; exit 1; }
 
 # Services réels uniquement (proxy, backend, postgres, pgadmin) — PAS les mocks.
