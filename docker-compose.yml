@@ -63,11 +63,12 @@ services:
         condition: service_healthy
 
   frontend:
-    # Next.js (ai-observatory). Image node + npm install/dev inline (pas de Dockerfile
-    # dans le submodule frontend, pour ne pas polluer son repo). Port 3001 (3000 = backend).
-    image: node:22-alpine
+    # Next.js (ai-observatory). Dockerfile.dev = deps en couche Docker cachée:
+    # npm ci ne re-tourne QUE si package.json change. Port 3001 (3000 = backend).
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.dev
     working_dir: /app
-    command: sh -c "npm install --no-audit --no-fund && npm run dev -- -p 3000 -H 0.0.0.0"
     environment:
       NEXT_PUBLIC_API_URL: "http://localhost:3000/api"
     volumes:

@@ -14,7 +14,9 @@ if [ "${1:-}" = "--down" ]; then
   exit 0
 fi
 
+# Récupère la DERNIÈRE version de chaque submodule (main), pas le commit figé par aery.
 git submodule update --init --recursive
+git submodule foreach 'git checkout main && git pull origin main'
 [ -f backend/.env ] || { echo "backend/.env manquant — lance ./start.sh une fois d'abord."; exit 1; }
 
 # Services réels uniquement (proxy, backend, postgres, pgadmin) — PAS les mocks.
@@ -22,6 +24,10 @@ docker compose -f docker-compose.yml -f docker-compose.real.yml up -d --build pr
 
 echo "==> attente backend..."
 until docker compose logs backend 2>&1 | grep -q "running on port"; do sleep 3; done
+
+# Le frontend fait un npm install au boot (~1min) avant que Next.js soit prêt.
+echo "==> attente frontend (npm install + next dev)..."
+until docker compose logs frontend 2>&1 | grep -q "Ready in"; do sleep 3; done
 
 cat <<'EOF'
 
