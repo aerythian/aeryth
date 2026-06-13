@@ -1,6 +1,6 @@
 # PRD — Enterprise AI Governance & Analytics Platform
 
-**Status:** Target | **Owner:** Hackathon team | **Date:** 2026-06-13 | **Version:** 3.3
+**Status:** Target | **Owner:** Hackathon team | **Date:** 2026-06-13 | **Version:** 3.5
 
 ---
 
@@ -414,7 +414,7 @@ Pattern: **vecteur = index (embedding + id + metadata légère)**, **Postgres = 
 
 **FR3 — Identification utilisateur:** header `X-User-Id` / clé API / IP fallback; ≥ 95% attribués.
 
-**FR4 — Dashboard Analytics:** total/breakdown tokens+coût par user/équipe/modèle/provider/app; top 10; graphes; < 2s sur 1M events.
+**FR4 — Dashboard Analytics:** total/breakdown tokens+coût par user/équipe/modèle/provider/app; top 10; graphes; < 2s sur 1M events. **Le front doit aussi couvrir la storyline de démo self-serve (création workspace → génération clé/commande → board live → Shadow AI → pricing) — voir §9bis.8, livrable pitch non négociable.**
 
 **FR5 — Alertes budget:** seuils par user/équipe; 80%/100%; < 5 min.
 
@@ -660,6 +660,187 @@ FROM events GROUP BY 1, org_id, user_id, model;
 
 ---
 
+## 9bis) Packaging & distribution du proxy + démo self-serve
+
+> 🔭 **POST-HACKATHON — NE PAS implémenter pour le pitch.** Le packaging réel (agent natif, installeurs OS, auto-config) est une **évolution future**, pas un livrable du hackathon. Pour le pitch, le flow self-serve est **mis en scène** : la mécanique technique est simulée par Docker (§9bis.4) et surtout **portée par l'UX front** (§9bis.8) — c'est le front qui vend le flow, pas un vrai installeur. Cette section documente la cible pour le dev *après* le pitch.
+
+> Objectif (cible future) : le proxy (TS, déjà fonctionnel) doit pouvoir se distribuer comme un **agent qu'on installe une fois et qu'on oublie** (auto-démarré au boot, daemon en fond), façon agent système. Cette section spécifie les **3 modes de distribution**, et comment **simuler le flow self-serve en démo avec Docker** sans coder l'installeur natif. Le code du proxy ne change pas entre les modes — c'est l'emballage qui diffère.
+
+### 9bis.1 Les 3 modes de distribution
+
+| Mode | Cible | Forme | Quand |
+|------|-------|-------|-------|
+| **Docker** | démo hackathon, entreprise | image `aery/proxy` (Dockerfile existant) | maintenant (déjà prêt) |
+| **Agent natif** | self-serve réel (ICP-1/2) | binaire autonome (`bun build --compile`) + installeur par OS | post-hackathon |
+| **Proxy entreprise** | ICP-3 | 1 conteneur/VM derrière le VPN ; CA poussé par GPO | déploiement client |
+
+**Pourquoi pas Docker pour le self-serve réel :** Docker Desktop sur le PC d'un user lambda = friction (install lourde, réseau conteneur). Docker reste pour la **démo** (rapide, déjà fait) et l'**entreprise** (équipe infra). Le self-serve grand public exige le natif.
+
+### 9bis.2 Agent natif (cible self-serve post-hackathon)
+
+Le proxy n'a **aucune dépendance native** (`node-forge` JS pur, `pino`, `zod`) → compile direct en binaire autonome :
+
+```
+bun build --compile --target=bun-<os>-<arch> ./src/index.ts --outfile aery
+  → aery.exe (Windows) / aery (mac, Linux). Un seul fichier, Node non requis chez le user.
+```
+
+L'installeur fait, **automatiquement**, les 3 gestes que Docker/le user fait manuellement aujourd'hui :
+
+| Geste | macOS | Windows | Linux |
+|-------|-------|---------|-------|
+| **Service auto-démarré (boot + relance si crash)** | `launchd` LaunchDaemon, `KeepAlive=true` | Service Windows `sc create ... start=auto` + recovery | `systemd --user`, `Restart=always`, `WantedBy=default.target` |
+| **Truster le CA (MITM TLS)** | `security add-trusted-cert -d -r trustRoot -k System.keychain` | `certutil -addstore -f Root ca.crt` | copie dans `/usr/local/share/ca-certificates/` + `update-ca-certificates` (+ NSS pour Firefox) |
+| **Router le trafic système vers le proxy** | `networksetup -setsecurewebproxy` | clé registre Internet Settings / `netsh winhttp` | `HTTPS_PROXY` + `gsettings` (GNOME — pas universel sous Linux) |
+
+> **Linux :** pas de réglage proxy système universel (dépend du DE / des apps lisant `HTTPS_PROXY`). On assume une cible technique (vars d'env) → moins "magique" que mac/win, acceptable pour ICP-1 dev.
+
+**Sous-commandes CLI à ajouter** (le proxy ne fait aujourd'hui que `run`) :
+
+```
+aery install    → pose la config (clé) + truste CA + set proxy système + enregistre service + démarre
+aery uninstall  → reverse tout proprement (retire service + CA + config proxy) — clé pour la confiance
+aery run        → le daemon (= l'actuel src/index.ts, appelé par le service)
+config (URL + secret de la clé d'ingestion) lue depuis un fichier local posé par l'installeur
+```
+
+**Distribution depuis le site :** le bouton "Télécharger pour Mac/Windows/Linux" sert un binaire/installeur qui **embarque déjà la clé d'ingestion** (URL + secret) du workspace courant → le user ne tape rien, il double-clique. Fallback : `aery install --key sk_live_xxx`.
+
+> **Note Rust (option polish future) :** pour le profil "agent invisible ~10 Mo / ~5 ms démarrage" (vs ~60 Mo Node), on pourra réécrire **uniquement le data-plane** (intercept + forward + tee usage) en Rust (`hudsucker`). Le control-plane (board, RAG, ingestion) reste TS côté serveur. N'apporte aucune feature — uniquement le ressenti "je l'oublie, il ne bouffe rien". Non prioritaire.
+
+### 9bis.3 Écart à combler : clé d'ingestion locale (modèle self-serve)
+
+Aujourd'hui le proxy résout l'identité par **IP/clé API côté backend** (`resolveUserId(ip)`, `resolveKeyUserId(hash)`) — c'est le modèle **entreprise** (proxy voit tout le parc). Le self-serve (§3ter) exige que le proxy lise une **clé d'ingestion locale** et POST vers l'**URL dédiée** `ingest.<host>/w/<workspace_id>/<key_id>`, l'attribution étant portée par la clé.
+
+À implémenter dans le proxy :
+- config : `AERY_INGEST_URL` + `AERY_INGEST_SECRET` (la clé du site)
+- `IngestClient.post()` cible cette URL dédiée au lieu de `backendEventsUrl`
+- court-circuiter la résolution IP quand une clé self-serve est présente (le backend résout `clé → membre`, cf. §3ter.2)
+
+> C'est le pivot du modèle self-serve, **indépendant du packaging** et réutilisable dans les 3 modes → à faire en premier.
+
+### 9bis.4 Démo hackathon : simuler le self-serve AVEC Docker (sans installeur natif)
+
+Principe : séparer le **cloud** (notre SaaS, lancé une fois côté équipe) du **proxy user** (un seul conteneur, lancé par UNE commande que "le site" donne, avec la clé). Le `docker run` joue le rôle du binaire natif.
+
+```
+CLOUD (tourne 1 fois, = notre SaaS)              PROXY USER (= ce que le user lance)
+┌────────────────────────────────┐              ┌──────────────────────────┐
+│ backend + Postgres + board      │ ◄─── events ─│ docker run ... aery/proxy │
+│ (docker-compose.cloud.yml)      │              │ (UNE commande, clé dedans)│
+└────────────────────────────────┘              └──────────────────────────┘
+      board sur localhost:3001                       trafic LLM RÉEL du user
+                                                      (vrai OpenRouter/OpenAI)
+```
+
+**(a) Split du compose** — `docker-compose.cloud.yml` = `backend` + `frontend` + `postgres` + `pgadmin` (retirer `proxy`, `mock-llm`, `mock-client`). Le backend expose `:3000` pour qu'un proxy externe POST ses events.
+
+**(b) Commande "donnée par le site"** — ce que le user copie-colle (clé/URL pré-remplies) :
+
+```bash
+docker run -d --name aery-proxy -p 8080:8080 -p 8081:8081 \
+  -e PROXY_MODE=rgpd \
+  -e BACKEND_EVENTS_URL=http://host.docker.internal:3000/api/analytics/events \
+  -e BACKEND_MODE_URL=http://host.docker.internal:3000/api/analytics/mode \
+  -e INGEST_TOKEN=dev-ingest-token \
+  -e AERY_INGEST_KEY=k_2b91_demo \
+  -v aery-certs:/certs \
+  aery/proxy
+```
+
+> `host.docker.internal` = joindre le backend de l'hôte depuis le conteneur proxy. En prod cloud : `https://ingest.aery.com`. **C'est le seul vrai changement démo → prod : l'URL.**
+
+**(c) Auto-trust "presque magique"** — wrapper les 3 gestes dans un script que le site sert (avec la clé injectée), pour reproduire le ressenti agent natif :
+
+```bash
+# aery-install.sh — ce que le "bouton télécharger" produit (clé dedans). macOS.
+#!/usr/bin/env bash
+set -e
+KEY="k_2b91_demo"                                    # injectée par le site
+docker run -d --name aery-proxy -p 8080:8080 -p 8081:8081 \
+  -e AERY_INGEST_KEY="$KEY" \
+  -e BACKEND_EVENTS_URL=http://host.docker.internal:3000/api/analytics/events \
+  -e INGEST_TOKEN=dev-ingest-token -v aery-certs:/certs aery/proxy
+sleep 2
+curl -s http://localhost:8081/ca-cert.pem -o /tmp/aery-ca.pem          # 1. récup CA (servie par le proxy)
+sudo security add-trusted-cert -d -r trustRoot \
+  -k /Library/Keychains/System.keychain /tmp/aery-ca.pem              # 2. truste CA
+sudo networksetup -setsecurewebproxy "Wi-Fi" 127.0.0.1 8080           # 3. route trafic
+echo "Aery installé. Board: http://localhost:3001"
+```
+
+→ En démo : `curl -s https://get.aery.com/install.sh | bash` (ou fichier local). Un geste, mdp admin, fini. Ressenti = agent natif ; moteur dessous = Docker.
+
+**(d) Router du VRAI trafic** (pour que ça log comme en vrai) :
+```bash
+export HTTPS_PROXY=http://localhost:8080
+export NODE_EXTRA_CA_CERTS=/tmp/aery-ca.pem
+# n'importe quel appel LLM réel → capté → POST backend → board
+curl https://openrouter.ai/api/v1/chat/completions -H "Authorization: Bearer $OPENROUTER_API_KEY" ...
+# navigateur (chatgpt.com / claude.ai) via proxy système → Shadow AI détecté en live
+```
+
+### 9bis.5 Écart honnête démo Docker vs vrai self-serve natif
+
+| | Démo Docker | Self-serve natif |
+|---|---|---|
+| Ce que le user lance | `install.sh` (lance un conteneur) | binaire signé, double-clic |
+| Pré-requis user | **Docker installé** | rien |
+| Auto-trust CA / auto-start | script / `--restart unless-stopped` | installeur OS / service launchd-systemd |
+| "Le site donne la commande" | oui (génère `docker run`/script avec la clé) | oui (génère le binaire) |
+| Ressenti pitch | identique | identique |
+
+Seul vrai écart : **Docker requis**. Acceptable pour pitcher devant ICP-1 (dev, a Docker) ; le natif est requis pour le grand public (post-hackathon). Suffit à 100 % pour **démontrer le flow** maintenant.
+
+### 9bis.6 Chiffrage
+
+| Cible | Périmètre | Estimé |
+|-------|-----------|--------|
+| **Démo self-serve Docker** | split compose + `host.docker.internal` + `aery-install.sh` (mac) + endpoint clé + test trafic réel | **≈ 0,5 jour** (rien à recoder dans le proxy, juste orchestration) |
+| **POC natif 1 OS (mac)** | écart A (clé) + CLI install/uninstall + launchd + auto-trust CA + auto-proxy + `bun --compile` | **≈ 2 à 2,5 jours** |
+| **Natif 3 OS, installeurs testés** | + Windows (UAC, registre) + Linux (systemd) + `.pkg`/`.msi`/`curl\|sh` + tests | **≈ 6 à 7 jours** |
+| **+ signature/notarisation OS** | sinon Gatekeeper (mac) / SmartScreen (Windows) bloquent | **+1 à 2 j** + comptes (Apple Dev 99 $/an, cert Windows ~200-400 $/an) |
+
+> Piège temps : pas le code proxy (compile trivial) mais **Windows + la signature OS**. Sur mac/linux le POC natif tient en ~2 jours.
+
+### 9bis.7 Storyline de démo (flow self-serve, pitch)
+
+```
+1. "Voici notre cloud"            → board vide sur localhost:3001 (lancé avant la démo)
+2. "Nouveau dev, je crée un projet" → clic, clé générée
+3. "Le site me donne ma commande" → copie  curl ...install.sh | bash
+4. colle dans le terminal → mdp   → "installé" (~15s)
+5. "Je code normalement"          → vrai appel OpenRouter via le proxy
+6. refresh board                  → conso < 5s (tokens, coût, modèle, CO2)
+7. "J'ouvre ChatGPT navigateur"   → Shadow AI détecté en live
+8. "C'est gratuit. Optimiser / couvrir une équipe → payant" (transition business model)
+```
+
+### 9bis.8 EXIGENCE PITCH — la storyline doit être COUVERTE PAR L'UX FRONT (livrable hackathon)
+
+> ⚠️ **NON NÉGOCIABLE pour le pitch.** Le packaging réel est futur (§9bis intro). Ce qui doit exister **pour le pitch**, c'est le **parcours front** qui raconte la storyline §9bis.7. C'est le front qui vend le flow self-serve, pas un installeur. Chaque étape de la démo = un écran ou une transition que le front doit livrer. Le dev front doit traiter cette liste comme un livrable.
+
+| # | Étape démo | Ce que le FRONT doit livrer | Réel ou mis en scène |
+|---|------------|-----------------------------|----------------------|
+| 1 | "Voici notre cloud" | **Board** (dashboard analytics), état vide propre quand aucune donnée — pas un écran cassé. Vue conso : coût $, tokens, modèles, CO2 (cf. §7bis) | Réel (front branché sur `/api/analytics/summary`) |
+| 2 | "Je crée mon projet" | **Écran création de workspace** : bouton "Nouveau projet", saisie nom → workspace créé. Liste des projets | Réel (POST /api/workspaces, §3ter.3) |
+| 3 | "Le site me donne ma commande" | **Écran "Connecter une machine / générer une clé"** : bouton génère la clé → affiche **la commande d'install prête à copier** (URL + secret dedans) + bouton "Copier". Montre le secret **une seule fois** + avertissement | Réel pour la génération de clé (POST /keys) ; la commande affichée = le `docker run`/script de §9bis.4 (mis en scène) |
+| 4 | "Installé" | Pas un écran front (terminal). Optionnel : **indicateur "en attente du premier event"** sur le workspace, qui passe à "connecté ✅" dès qu'un event arrive | Réel (polling/état du workspace) |
+| 5 | "Je code normalement" | — (trafic réel hors front) | Réel |
+| 6 | "La conso apparaît < 5s" | **Le board se remplit en live** : la conso du dev (tokens/coût/modèle/CO2) apparaît après refresh/poll. **C'est le money shot du pitch** — doit être fluide et lisible | Réel (le cœur de la valeur) |
+| 7 | "J'ouvre ChatGPT" | **Inventaire Shadow AI** : l'outil détecté apparaît dans une liste (nom, statut shadow, risk score, première vue). Idéalement mise à jour live | Réel (front branché sur l'inventaire Shadow AI, §4.3/FR9) |
+| 8 | "C'est gratuit → payant" | **Écran pricing / paliers** ou bannière d'upsell : Free actif, CTA "passer Starter/Business". Montre la limite (users/tokens/historisation) et ce que débloque le payant (optimisation) | Mis en scène (UI pricing ; pas de vrai paiement au hackathon) |
+
+**Garde-fous front pour le pitch :**
+- **État vide soigné** (étape 1) : le board ne doit jamais paraître cassé sans données.
+- **Le "money shot" (étape 6)** doit être fiable et rapide (< 5s, polling ou refresh manuel assumé) — c'est ce qui prouve la valeur en live.
+- **La commande d'install (étape 3)** est affichée par le front mais **pas exécutée par lui** : copier-coller dans un terminal. Le front fournit juste l'écran + le bouton copier.
+- **Pricing (étape 8)** = écran statique/maquette, **aucun paiement réel** requis au hackathon.
+
+**Ce qui n'est PAS demandé au front pour le pitch :** installeur natif, auto-trust CA, gestion de service OS, vrai checkout/paiement. Tout ça est futur (§9bis.1-9bis.6).
+
+---
+
 ## 10) Milestones (Hackathon 48h)
 
 | Heure | Milestone | Owner |
@@ -759,7 +940,7 @@ FROM events GROUP BY 1, org_id, user_id, model;
 
 ---
 
-*PRD v3.3 — 2026-06-13, hackathon 48h. (v3.3 : ajout §3ter — spec d'implémentation Org/Workspace/Clé pour le dev : entités+invariants, résolution clé→attribution, API REST, enforcement quota, mapping plan→quota, séquence onboarding.) Stack TypeScript de bout en bout: proxy TS (Docker) → NestJS (ingestion + RAG service + auth) → **PostgreSQL + pgvector** (une seule DB) → dashboard Next.js. Repo: monorepo `aery` (backend + proxy en submodules). Pas de queue/worker ni SaaS vectoriel au MVP. 3 piliers: Analytics (metadata) · Shadow AI · RAG perso/pro + re-routing. Kill switch RGPD (FR13) + gate compliance (FR12) implémentés et testés. Cadre RGPD: §6 — analyse de contenu licite seulement sous conditions strictes (intérêt légitime + DPIA + transparence + CSE + finalité sécurité restreinte). Ce document n'est pas un avis juridique.*
+*PRD v3.5 — 2026-06-13, hackathon 48h. (v3.5 : §9bis marqué POST-HACKATHON (packaging réel = futur, pas pour le pitch) ; ajout §9bis.8 — la storyline de démo self-serve doit être COUVERTE PAR L'UX FRONT (livrable pitch non négociable) : table étape→écran front + garde-fous + ce qui n'est PAS demandé ; FR4 pointe vers §9bis.8.) (v3.4 : ajout §9bis — packaging & distribution du proxy : 3 modes (Docker/agent natif/entreprise), `bun --compile`, sous-commandes install/uninstall, matrice auto-config CA+proxy+service par OS, écart clé d'ingestion locale, **démo self-serve simulée avec Docker** (split cloud/proxy, commande "donnée par le site", auto-trust, storyline), chiffrage.) (v3.3 : ajout §3ter — spec d'implémentation Org/Workspace/Clé pour le dev : entités+invariants, résolution clé→attribution, API REST, enforcement quota, mapping plan→quota, séquence onboarding.) Stack TypeScript de bout en bout: proxy TS (Docker) → NestJS (ingestion + RAG service + auth) → **PostgreSQL + pgvector** (une seule DB) → dashboard Next.js. Repo: monorepo `aery` (backend + proxy en submodules). Pas de queue/worker ni SaaS vectoriel au MVP. 3 piliers: Analytics (metadata) · Shadow AI · RAG perso/pro + re-routing. Kill switch RGPD (FR13) + gate compliance (FR12) implémentés et testés. Cadre RGPD: §6 — analyse de contenu licite seulement sous conditions strictes (intérêt légitime + DPIA + transparence + CSE + finalité sécurité restreinte). Ce document n'est pas un avis juridique.*
 
 ---
 
