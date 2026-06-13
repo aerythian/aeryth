@@ -1,0 +1,121 @@
+# Stack complète: proxy (TS, MITM) → backend NestJS → Postgres + Pinecone.
+# Démo: mock-client → proxy → mock-llm (alias api.anthropic.com), events/contenu → backend réel.
+#
+# Flux vérifié:
+#  - metadata  → Postgres (usage_events)
+#  - mode full → prompt brut chiffré (raw_prompts) + embedding (Pinecone si clé, sinon no-op)
+#  - kill switch FR13: POST /api/analytics/mode (rgpd|full)
+#
+# En prod: retirer mock-llm/mock-client, router le vrai egress des apps via le proxy.
+services:
+  proxy:
+    build: ./proxy
+    environment:
+      PROXY_PORT: "8080"
+      PROXY_MODE: "rgpd" # défaut RGPD-friendly (FR13)
+      BACKEND_EVENTS_URL: "http://backend:3000/api/analytics/events"
+      BACKEND_CLASSIFY_URL: "http://backend:3000/api/content/classify"
+      BACKEND_MODE_URL: "http://backend:3000/api/analytics/mode"
+      MODE_POLL_INTERVAL_MS: "3000"
+      INGEST_TOKEN: "dev-ingest-token"
+      CA_CERT_PATH: "/certs/ca-cert.pem"
+      CA_KEY_PATH: "/certs/ca-key.pem"
+      LOG_LEVEL: "info"
+      # DÉMO UNIQUEMENT: mock-llm upstream auto-signé. Retirer en prod.
+      NODE_TLS_REJECT_UNAUTHORIZED: "0"
+    volumes:
+      - proxy-certs:/certs
+    ports:
+      - "8080:8080" # proxy
+      - "8081:8081" # admin (health + /ca-cert.pem)
+    depends_on:
+      backend:
+        condition: service_started
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.dev
+    environment:
+      NODE_ENV: development
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      DB_NAME: hackathon_db
+      JWT_SECRET: dev-jwt-secret
+      # Clé dummy non-vide: l'AiService exige sa présence au boot.
+      GOOGLE_AI_API_KEY: "dummy-key-for-boot"
+      INGEST_TOKEN: dev-ingest-token
+      # Clé de chiffrement du prompt brut (32 bytes hex). Régénérer en prod.
+      CONTENT_ENCRYPTION_KEY: "0000000000000000000000000000000000000000000000000000000000000000"
+      RAW_RETENTION_DAYS: "30"
+      # PINECONE_API_KEY: "..."   # décommenter pour activer le vecteur (sinon no-op)
+      CORS_ORIGIN: "http://localhost:5173"
+    ports:
+      - "3000:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    # pgvector/pgvector = Postgres 16 + extension vector (RAG en local, pas de Pinecone cloud).
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: hackathon_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@admin.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+      # Désactive l'écran de setup master-password pour aller direct au serveur.
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+    ports:
+      - "5050:80"
+    volumes:
+      # Serveur Postgres pré-configuré (pas de saisie host/user manuelle).
+      - ./pgadmin/servers.json:/pgadmin4/servers.json:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  mock-llm:
+    image: node:22-alpine
+    working_dir: /app
+    command: sh -c "npm i node-forge --no-save --silent && node mock-llm.mjs"
+    volumes:
+      - ./proxy/mocks:/app
+    networks:
+      default:
+        aliases:
+          - api.anthropic.com # le proxy forward vers ce host → aliasé sur le mock
+
+  mock-client:
+    image: node:22-alpine
+    working_dir: /app
+    command: sh -c "npm i undici --no-save --silent && node mock-client.mjs"
+    environment:
+      PROXY_HOST: "proxy"
+      PROXY_PORT: "8080"
+      NODE_TLS_REJECT_UNAUTHORIZED: "0"
+    volumes:
+      - ./proxy/mocks:/app
+    depends_on:
+      - proxy
+      - mock-llm
+
+volumes:
+  proxy-certs:
+  postgres_data:

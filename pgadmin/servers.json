@@ -1,0 +1,13 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "Hackathon Postgres",
+      "Group": "Servers",
+      "Host": "postgres",
+      "Port": 5432,
+      "MaintenanceDB": "hackathon_db",
+      "Username": "postgres",
+      "SSLMode": "prefer"
+    }
+  }
+}

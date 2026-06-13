@@ -1,0 +1,6 @@
+[submodule "backend"]
+	path = backend
+	url = git@github.com:hackathon-euratech26/backend-euratech26.git
+[submodule "proxy"]
+	path = proxy
+	url = git@github.com:hackathon-euratech26/aery-proxy.git
