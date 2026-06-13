@@ -1,11 +1,12 @@
 # Override pour capter le TRAFIC RÉEL du PC (pas la démo mock).
-# Usage: docker compose -f docker-compose.yml -f docker-compose.real.yml up -d proxy backend postgres pgadmin
+# Lancé via ./start-real.sh (qui ne démarre PAS mock-llm/mock-client).
 #
 # Différences vs démo:
-#  - retire NODE_TLS_REJECT_UNAUTHORIZED=0 (le proxy VALIDE les certs upstream → pas de faille MITM)
-#  - on ne lance pas mock-llm / mock-client (vrai trafic uniquement)
+#  - proxy VALIDE les certs upstream (NODE_TLS_REJECT_UNAUTHORIZED=1) → pas de faille MITM
+#  - les mocks ne sont pas lancés → api.anthropic.com résout vers le VRAI serveur
+#    (le mock-llm avait l'alias api.anthropic.com qui détournait tout vers un cert
+#     auto-signé → cassait Claude Code avec "self-signed certificate")
 services:
   proxy:
     environment:
-      # Vide la valeur dangereuse héritée du compose de base.
       NODE_TLS_REJECT_UNAUTHORIZED: "1"
