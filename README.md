@@ -19,7 +19,7 @@ client → proxy (MITM, TS) → provider LLM
 - **front/** — dashboard Next.js (à ajouter)
 - Postgres unique (+ extension pgvector pour les embeddings)
 
-## Démarrage rapide
+## Démarrage rapide (démo)
 
 ```bash
 git clone --recurse-submodules git@github.com:hackathon-euratech26/aery.git
@@ -27,41 +27,157 @@ cd aery
 ./start.sh --build
 ```
 
-Si déjà cloné sans submodules:
-
-```bash
-git submodule update --init --recursive
-./start.sh --build
-```
-
-Services exposés:
+Lance la stack complète **avec des mocks** (mock-client → proxy → mock-llm) pour voir
+le pipeline tourner sans config. Pour capter du **vrai trafic**, voir la section suivante.
 
 | Service | URL | Accès |
 |---------|-----|-------|
-| Proxy | http://localhost:8080 | CA: :8081/ca-cert.pem |
+| Proxy | http://localhost:8080 | CA: http://localhost:8081/ca-cert.pem |
 | Backend / Swagger | http://localhost:3000/docs | — |
 | pgAdmin | http://localhost:5050 | admin@admin.com / admin (DB pwd: postgres) |
 | Postgres | localhost:5432 | postgres / postgres |
 
-## Tester avec du trafic réel
+---
+
+## Capturer le trafic réel du PC (Claude Code, CLI, scripts)
+
+Objectif: router le trafic LLM de ta machine via le proxy → métadonnées (et contenu en
+mode full) en base. Fonctionne avec **Claude Code**, curl, SDK, et tout outil qui respecte
+`HTTPS_PROXY` (Claude Code supporte les proxys de TLS-inspection nativement).
+
+### 1. Lancer en mode capture réelle (sans mocks)
 
 ```bash
-export OPENROUTER_API_KEY="sk-or-v1-..."   # clé gratuite sur openrouter.ai/keys
-./test-real-traffic.sh
+./start-real.sh
 ```
 
-Envoie un vrai prompt via le proxy → tokens en base, + détection Shadow AI.
+Différence avec `./start.sh`: **ne lance pas les mocks** (sinon `mock-llm` détourne
+`api.anthropic.com` vers un faux serveur auto-signé → casse Claude Code), et le proxy
+**valide les certs upstream** (pas de faille MITM).
+
+### 2. Installer la CA du proxy (une seule fois)
+
+Le proxy déchiffre le TLS → ton PC doit faire confiance à sa CA, sinon tout casse.
+
+```bash
+./scripts/install-ca-macos.sh         # demande ton mot de passe macOS
+# pour retirer plus tard:
+./scripts/install-ca-macos.sh --remove
+```
+
+### 3. Activer le proxy dans ton shell
+
+```bash
+source scripts/proxy-env.sh           # exporte HTTPS_PROXY + NODE_EXTRA_CA_CERTS
+# pour désactiver:
+source scripts/proxy-env.sh --off
+```
+
+### 4. Lancer ton outil → trafic capté
+
+```bash
+claude                                # Claude Code: ses appels api.anthropic.com sont captés
+# ou
+curl https://openrouter.ai/api/v1/chat/completions \
+  -H "Authorization: Bearer $OPENROUTER_API_KEY" \
+  -H "content-type: application/json" \
+  -d '{"model":"openrouter/free","messages":[{"role":"user","content":"hello"}]}'
+```
+
+Les events arrivent dans la table `usage_events` (tokens, modèle, coût, CO2).
+
+> Note: `claude` lancé dans un terminal configuré est capté. La session Claude Code qui
+> a généré ce repo (dans son propre harness) ne l'est pas — il faut un `claude` que **tu**
+> lances dans le shell où `proxy-env.sh` est sourcé.
+
+---
+
+## Modes de traitement (RGPD)
+
+| Mode | Ce qui est capté | Stockage |
+|------|------------------|----------|
+| **rgpd** (défaut) | metadata seulement | `usage_events` |
+| **full** | + contenu du prompt | + `raw_prompts` (chiffré AES-256-GCM) + `prompt_vectors` (embedding) |
+
+### Login (DPO/admin) pour piloter les modes
+
+```bash
+B=http://localhost:3000/api
+curl -s -X POST $B/auth/register -H 'content-type: application/json' \
+  -d '{"email":"dpo@corp.com","password":"Password123!"}'
+curl -s -X POST $B/auth/login -H 'content-type: application/json' \
+  -d '{"email":"dpo@corp.com","password":"Password123!"}' -c /tmp/ck.txt
+```
+
+### Passer en full (gate compliance obligatoire — FR12)
+
+```bash
+curl -s -X POST $B/analytics/mode -b /tmp/ck.txt -H 'content-type: application/json' \
+  -d '{"mode":"full","legalBasis":"securite","dpiaRef":"DPIA-001","cseInformed":true}'
+```
+
+### Revenir en rgpd (kill switch — FR13, toujours autorisé)
+
+```bash
+curl -s -X POST $B/analytics/mode -b /tmp/ck.txt -H 'content-type: application/json' \
+  -d '{"mode":"rgpd"}'
+```
+
+Le proxy re-poll le mode toutes les 3s. En rgpd, plus aucun contenu n'est capté ni stocké.
+
+---
+
+## Lire les données
+
+### Métadonnées (dashboard / analytics)
+
+```bash
+curl -s http://localhost:3000/api/analytics/summary -b /tmp/ck.txt
+```
+
+Ou dans **pgAdmin** (http://localhost:5050), table `usage_events`.
+
+### Prompts en clair (mode full, accès DPO/audit)
+
+En base, les prompts sont **chiffrés** (`raw_prompts.ciphertext`). Pour les lire en clair,
+passer par l'API qui déchiffre:
+
+```bash
+curl -s "http://localhost:3000/api/content/raw?limit=10" -b /tmp/ck.txt   # liste
+curl -s "http://localhost:3000/api/content/raw/<eventRef>" -b /tmp/ck.txt # un prompt
+```
+
+---
 
 ## Arrêt
 
 ```bash
-./start.sh --down   # stoppe et purge les volumes
+./start-real.sh --down    # mode réel
+./start.sh --down         # mode démo (purge aussi les volumes)
 ```
+
+---
+
+## Cibles supportées
+
+| Cible | Captable ? | Tokens ? |
+|-------|------------|----------|
+| Claude Code (CLI) | oui | oui (API) |
+| curl / SDK / scripts | oui | oui |
+| OpenRouter (clés gratuites) | oui | oui |
+| ChatGPT / Claude **web** (navigateur) | partiel (Shadow AI) | non (trafic web, pas l'API) |
+| Apps desktop natives (ChatGPT/Claude desktop) | souvent bloqué (cert pinning) | — |
+
+---
 
 ## Submodules
 
-Mettre à jour les submodules vers leur dernier commit distant:
+```bash
+git submodule update --remote --merge   # met à jour backend + proxy au dernier commit
+```
+
+Après un push dans un submodule, faire pointer aery vers le nouveau commit:
 
 ```bash
-git submodule update --remote --merge
+git add backend proxy && git commit -m "chore: bump submodules" && git push
 ```
