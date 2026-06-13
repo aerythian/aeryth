@@ -1,6 +1,6 @@
 # PRD — Enterprise AI Governance & Analytics Platform
 
-**Status:** Target | **Owner:** Hackathon team | **Date:** 2026-06-13 | **Version:** 3.1
+**Status:** Target | **Owner:** Hackathon team | **Date:** 2026-06-13 | **Version:** 3.2
 
 ---
 
@@ -13,6 +13,30 @@ Plateforme de **gouvernance et analytics de l'usage IA** des employés d'une ent
 3. **Classification perso/pro (RAG)** — un pipeline RAG analyse les usages pour distinguer usage **professionnel** vs **personnel**, et **re-router** si besoin (ex: bloquer/rediriger un usage perso hors du compte entreprise).
 
 **Tension centrale (traitée en §6 RGPD):** les piliers 1-2 sont metadata-only et défendables. Le pilier 3 (classification perso/pro) **nécessite d'analyser le contenu des prompts** → bascule juridique majeure. Ce PRD documente quand c'est licite et sous quelles conditions strictes.
+
+---
+
+## 0bis) État d'implémentation (au 2026-06-13)
+
+Repo: **monorepo `aery`** (`backend` + `proxy` en git submodules). Lancement: `./start.sh --build`.
+
+| Composant | État | Détail |
+|-----------|------|--------|
+| Proxy MITM (TS) | ✅ fonctionnel | interception egress, parsing usage JSON+SSE, fail-open, cert-per-host |
+| Multi-provider | ✅ | Anthropic, OpenAI, Google, Azure, **OpenRouter** (test gratuit) |
+| Shadow AI detection | ✅ | claude.ai/chatgpt/… → event `shadow`, inventaire |
+| Ingestion → Postgres | ✅ | `usage_events` (tokens, coût, CO2 calculés backend) |
+| Modes rgpd/full | ✅ testé | défaut rgpd; full = contenu capturé |
+| Kill switch (FR13) | ✅ testé | toggle backend, proxy re-poll < 3s, capture coupée |
+| Gate compliance (FR12) | ✅ testé | full exige legalBasis+dpiaRef+cseInformed |
+| Embedding → pgvector | ✅ | `prompt_vectors`, `vector(768)`, ivfflat |
+| Prompt brut chiffré | ✅ testé | `raw_prompts`, AES-256-GCM, leak clear-text = 0 |
+| Classification perso/pro | 🟡 MVP | heuristique mots-clés; RAG complet (LLM-judge) en évolution |
+| Re-routing (FR11) | 🟡 partiel | verdict produit; actions warn/block à câbler |
+| Dashboard Next.js | ⬜ à faire | consommera `/api/analytics/summary` |
+| pgAdmin | ✅ | inspection DB (`:5050`) |
+
+Vérifié bout-en-bout avec du vrai trafic (OpenRouter via le proxy → tokens en base + Shadow AI détecté).
 
 ---
 
@@ -101,12 +125,13 @@ Les entreprises adoptant l'IA font face à 3 angles morts:
    └───┬──────────────────┬──────┘
        │                  │ embeddings + query
        ▼                  ▼
-   ┌──────────┐     ┌──────────────┐
-   │ POSTGRES │     │ PINECONE     │
-   │ events,  │     │ corpus charte│
-   │ shadow,  │     │ + golden set │
-   │ classif. │     │ (vectoriel)  │
-   └────┬─────┘     └──────────────┘
+   ┌────────────────────────────────┐
+   │ POSTGRES (+ pgvector)          │
+   │ users, usage_events, shadow,   │
+   │ raw_prompts (chiffré),         │
+   │ prompt_vectors (embeddings),   │
+   │ processing_policies (mode)     │
+   └────┬───────────────────────────┘
         │ REST
         ▼
    ┌──────────────────┐
@@ -139,7 +164,7 @@ Les entreprises adoptant l'IA font face à 3 angles morts:
   - Charte IA / politique d'usage de l'entreprise (ce qui est "pro" vs "perso")
   - Exemples labellisés (golden set) perso/pro
   - Taxonomie des tâches métier de l'entreprise
-- **Classification:** retrieval dense via **Pinecone** (corpus charte + golden set vectorisés), puis LLM-judge (Claude) avec **output contract**: `{ classification: pro|perso|ambigu, confidence: 0-1, rationale, citations[] }`. (BM25/hybride = évolution; pour le MVP, dense seul via Pinecone suffit.)
+- **Classification:** retrieval dense via **pgvector** (corpus charte + golden set vectorisés, extension Postgres), puis LLM-judge avec **output contract**: `{ classification: pro|perso|ambigu, confidence: 0-1, rationale, citations[] }`. (BM25/hybride = évolution; pour le MVP, dense seul via pgvector suffit. MVP actuel: heuristique mots-clés, RAG complet en évolution.)
 - **Grounding gate:** si confiance < seuil → `ambigu` → pas de re-routing automatique, log pour revue humaine. Refus par défaut sur contexte manquant (pas de re-routing à l'aveugle).
 - **Trust boundary:** le contenu du prompt est **untrusted input** (risque prompt injection visant le classifieur) → sanitisation, le RAG ne suit jamais d'instructions contenues dans le prompt analysé.
 - **Privacy by design:** le RAG travaille de préférence sur des **dérivés** (embeddings, features, classification) plutôt que sur le texte brut persisté; le texte brut est traité en mémoire éphémère et **non stocké** sauf opt-in audit explicite (voir §5).
@@ -180,15 +205,18 @@ Les entreprises adoptant l'IA font face à 3 angles morts:
 
 ### Où va chaque donnée (décision figée)
 
-Pattern: **Pinecone = index (vecteur + id + filtres légers)**, **Postgres = source de vérité**. Le RAG n'a besoin que du vecteur pour retrouver/comparer; le texte se relit dans Postgres via l'`event_id` stocké en metadata Pinecone.
+Pattern: **vecteur = index (embedding + id + metadata légère)**, **Postgres = source de vérité**. Le RAG n'a besoin que du vecteur pour retrouver/comparer; le texte se relit via l'`eventRef`. Tout vit dans **un seul Postgres** (avec l'extension **pgvector**) — pas de SaaS vectoriel externe.
 
-| Donnée | Stockage | Pourquoi |
-|--------|----------|----------|
-| **Metadata** (tokens, model, cost, user, co2, latence…) | **Postgres** | Requêtes analytics + agrégats |
-| **Embedding du prompt** (vecteur) | **Pinecone** | Similarité/RAG (reformulations, classification). Metadata Pinecone = `{event_id, user_id, label}` seulement |
-| **Prompt brut** (mode full uniquement) | **Postgres, table séparée chiffrée, rétention courte** | PAS Pinecone. Chiffré at-rest, purgeable par user, kill-switch = TRUNCATE 1 table. Reste en UE |
+| Donnée | Stockage (table) | Pourquoi |
+|--------|------------------|----------|
+| **Metadata** (tokens, model, cost, user, co2, latence…) | Postgres `usage_events` | Requêtes analytics + agrégats |
+| **Embedding du prompt** (vecteur) | Postgres `prompt_vectors` (**pgvector**, colonne `vector(768)`, index ivfflat) | Similarité/RAG (reformulations, classification). Metadata = `{eventRef, userId, label}` seulement |
+| **Prompt brut** (mode full uniquement) | Postgres `raw_prompts` (**table séparée, chiffrée AES-256-GCM, rétention courte**) | Chiffré at-rest, purgeable par user, kill-switch = DELETE. Reste en UE |
+| **Mode de traitement** | Postgres `processing_policies` | 1 ligne par périmètre, poll par le proxy |
 
-**Conséquence kill switch (FR13):** en `rgpd`, ni embedding ni texte brut ne sont produits. En `full→rgpd`, on peut purger la table chiffrée + supprimer les vecteurs par `event_id`. Le texte brut ne transite jamais par un SaaS tiers (Pinecone US).
+**Pourquoi pgvector et pas Pinecone:** une seule DB (zéro service externe, zéro clé SaaS), le texte/embedding ne quittent jamais l'infra (vs Pinecone = SaaS US, souci RGPD), kill-switch = simple DELETE local. `PineconeService` reste dans le code comme option cloud future (non branchée).
+
+**Conséquence kill switch (FR13):** en `rgpd`, ni embedding ni texte brut ne sont produits (le proxy strip le body, le backend refuse `/classify`). En `full→rgpd`, purge de `raw_prompts` + `prompt_vectors` par `eventRef`/`userId`.
 
 ---
 
@@ -254,7 +282,7 @@ Pattern: **Pinecone = index (vecteur + id + filtres légers)**, **Postgres = sou
 
 **FR7 — Vue user self-service:** conso vs quota + **transparence** (ce qui est analysé le concernant).
 
-**FR8 — Déploiement Docker:** `docker-compose up` lance proxy (TS) + apps mock + NestJS + Postgres + dashboard Next; < 2 min. Pinecone = service managé externe (clé API en env).
+**FR8 — Déploiement Docker:** `docker-compose up` (via `start.sh`) lance proxy (TS) + apps mock + NestJS + Postgres(pgvector) + pgAdmin; < 2 min. Aucun service vectoriel externe (pgvector intégré à Postgres).
 
 **FR9 — Shadow AI detection (NOUVEAU):**
 - Inventaire des outils IA détectés (approuvé/shadow/inconnu) par user/équipe
@@ -428,7 +456,7 @@ SELECT date_trunc('day', ts) AS day, org_id, user_id, model,
 FROM events GROUP BY 1, org_id, user_id, model;
 ```
 
-**Pinecone** (vectoriel, hors SQL): index `policy-corpus` — vecteurs de la charte IA + golden set perso/pro, metadata `{source, label, org_id}`. Requêté par le RAG service NestJS.
+**pgvector** (extension Postgres, même DB): table `prompt_vectors` — `eventRef`, `userId`, `label`, colonne `embedding vector(768)`, index `ivfflat (vector_cosine_ops)`. Recherche par similarité cosinus (`<=>`). Requêté par le `VectorService` NestJS.
 
 ---
 
@@ -436,17 +464,20 @@ FROM events GROUP BY 1, org_id, user_id, model;
 
 | Couche | Choix MVP | Notes |
 |--------|-----------|-------|
-| Proxy | **TypeScript** (`http-mitm-proxy` ou `node:http`/`tls`) | TS OK; seul point dur = streaming SSE (tee du flux) |
-| Backend | **NestJS** (TypeScript) | Ingestion + cost + shadow scoring + RAG service + REST |
-| Auth | **NestJS (existant)** + RBAC | déjà dans le back, rien à ajouter |
-| Frontend | **Next.js 14** + Tailwind (Tremor/Recharts pour charts) | connecté au back par REST |
-| DB | **PostgreSQL** (vanilla) | agrégations time-series en SQL + vues (pas de Timescale) |
-| Vectoriel | **Pinecone** (managed) | zéro setup; corpus charte + golden set |
-| Embeddings | API (OpenAI/Voyage) | appelé depuis NestJS |
-| RAG | NestJS service: Pinecone retrieve + LLM-judge (Claude) | dense seul au MVP |
-| Orchestration | docker-compose | proxy + apps mock + back + Postgres + front |
+| Proxy | **TypeScript** (`node:http`/`node:tls`, custom MITM) | implémenté; cert-per-host (node-forge); SSE tee OK |
+| Backend | **NestJS** (TypeScript) | ingestion + cost + shadow + RAG (VectorService) + REST + Swagger |
+| Auth | **NestJS JWT** (existant) + RBAC | déjà dans le back |
+| Frontend | **Next.js** + Tailwind | à brancher sur `/api/analytics/summary` |
+| DB | **PostgreSQL + pgvector** (`pgvector/pgvector:pg16`) | metadata, raw chiffré, vecteurs — une seule DB |
+| Vectoriel | **pgvector** (extension Postgres) | self-hosted, zéro service externe |
+| Embeddings | `@google/genai` (fallback local démo) | appelé depuis EmbeddingService |
+| RAG | NestJS `VectorService` (pgvector) + classifier | MVP: heuristique; LLM-judge en évolution |
+| Admin DB | **pgAdmin** (`:5050`) | inspection des données |
+| Orchestration | docker-compose + `start.sh` | proxy + mocks + back + Postgres + pgAdmin |
 
-**Retiré du MVP** (évolutions): ~~Redis/queue~~ (POST direct fire-and-forget), ~~worker séparé~~ (logique dans NestJS), ~~TimescaleDB~~ (Postgres vanilla), ~~pgvector~~ (Pinecone), ~~Clerk/Auth.js~~ (auth NestJS existante).
+**Retiré du MVP** (évolutions): ~~Redis/queue~~ (POST direct fire-and-forget), ~~worker séparé~~ (logique dans NestJS), ~~TimescaleDB~~ (Postgres vanilla), ~~Pinecone~~ (**pgvector**, self-hosted), ~~Clerk/Auth.js~~ (auth NestJS existante).
+
+**Provider de test:** OpenRouter (`openrouter.ai`, clés gratuites, modèles `:free`) ajouté au catalogue proxy — permet de tester le pipeline avec du vrai trafic LLM sans payer un provider direct.
 
 ---
 
@@ -459,7 +490,7 @@ FROM events GROUP BY 1, org_id, user_id, model;
 | H+10 | NestJS: ingestion controller + cost compute → Postgres | Backend |
 | H+14 | docker-compose stack up (proxy + mock + NestJS + Postgres + Next) | Backend |
 | H+18 | Dashboard Analytics V1 + inventaire Shadow AI | Frontend |
-| H+24 | RAG service NestJS: Pinecone + LLM-judge, classify pro/perso + eval | Backend |
+| H+24 | RAG service NestJS: pgvector + classifier, classify pro/perso + eval | Backend |
 | H+30 | Re-routing (warn/block) câblé au verdict; 2e provider (OpenAI) + SSE | Proxy |
 | H+36 | Console DPO (modes, DPIA gate) + vue user transparence | Frontend |
 | H+42 | Alertes + export CSV + polish | All |
@@ -536,7 +567,7 @@ FROM events GROUP BY 1, org_id, user_id, model;
 | content-analysis: démo en synchrone (gate live) ou async (verdict post-hoc) ? | RAG/Proxy | H+2 |
 | Multi-tenant vs single-org démo | Tech lead | H+2 |
 | Proxy TS: `http-mitm-proxy` vs custom `node:http`/`tls` | Proxy | H+2 |
-| Embeddings: quel modèle API (OpenAI vs Voyage) pour Pinecone | Backend | H+4 |
+| Embeddings: modèle réel (`@google/genai`) vs fallback local; dim 768 figée | Backend | H+4 |
 | Validation juridique réelle du mode content avant tout déploiement | DPO/Legal | post-hackathon |
 
 ---
@@ -549,7 +580,7 @@ FROM events GROUP BY 1, org_id, user_id, model;
 
 ---
 
-*PRD v3.1 — 2026-06-13, hackathon 48h. Stack TypeScript de bout en bout: proxy TS (Docker) → NestJS (ingestion + RAG service + auth) → PostgreSQL + Pinecone → dashboard Next.js. Pas de queue/worker au MVP (POST fire-and-forget). 3 piliers: Analytics (metadata) · Shadow AI · RAG perso/pro + re-routing. Cadre RGPD: §6 — analyse de contenu licite seulement sous conditions strictes (intérêt légitime + DPIA + transparence + CSE + finalité sécurité restreinte). Ce document n'est pas un avis juridique.*
+*PRD v3.2 — 2026-06-13, hackathon 48h. Stack TypeScript de bout en bout: proxy TS (Docker) → NestJS (ingestion + RAG service + auth) → **PostgreSQL + pgvector** (une seule DB) → dashboard Next.js. Repo: monorepo `aery` (backend + proxy en submodules). Pas de queue/worker ni SaaS vectoriel au MVP. 3 piliers: Analytics (metadata) · Shadow AI · RAG perso/pro + re-routing. Kill switch RGPD (FR13) + gate compliance (FR12) implémentés et testés. Cadre RGPD: §6 — analyse de contenu licite seulement sous conditions strictes (intérêt légitime + DPIA + transparence + CSE + finalité sécurité restreinte). Ce document n'est pas un avis juridique.*
 
 ---
 
