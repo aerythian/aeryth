@@ -18,7 +18,7 @@ git submodule update --init --recursive
 [ -f backend/.env ] || { echo "backend/.env manquant — lance ./start.sh une fois d'abord."; exit 1; }
 
 # Services réels uniquement (proxy, backend, postgres, pgadmin) — PAS les mocks.
-docker compose -f docker-compose.yml -f docker-compose.real.yml up -d --build proxy backend postgres pgadmin
+docker compose -f docker-compose.yml -f docker-compose.real.yml up -d --build proxy backend postgres pgadmin frontend
 
 echo "==> attente backend..."
 until docker compose logs backend 2>&1 | grep -q "running on port"; do sleep 3; done
@@ -28,6 +28,7 @@ cat <<'EOF'
 ==================== AERY (CAPTURE RÉELLE) ====================
   Proxy ........ http://localhost:8080   (api.anthropic.com → VRAI serveur)
   Backend ...... http://localhost:3000/docs
+  Frontend ..... http://localhost:3001
   pgAdmin ...... http://localhost:5050
 
   1. Installe la CA (une fois):   ./scripts/install-ca-macos.sh

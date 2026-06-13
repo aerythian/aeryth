@@ -11,12 +11,12 @@ Voir [PRD.md](PRD.md) pour le détail produit.
 ```
 client → proxy (MITM, TS) → provider LLM
               └→ backend (NestJS) → Postgres + pgvector
-                      ↑ dashboard (front, à venir)
+                      ↑ dashboard (frontend Next.js)
 ```
 
 - **proxy/** (submodule) — forward proxy MITM, intercepte le trafic LLM, modes rgpd/full
 - **backend/** (submodule) — API NestJS: ingestion, RAG (pgvector), auth, kill switch RGPD
-- **front/** — dashboard Next.js (à ajouter)
+- **frontend/** (submodule) — dashboard Next.js (ai-observatory)
 - Postgres unique (+ extension pgvector pour les embeddings)
 
 ## Démarrage rapide (démo)
@@ -34,6 +34,7 @@ le pipeline tourner sans config. Pour capter du **vrai trafic**, voir la section
 |---------|-----|-------|
 | Proxy | http://localhost:8080 | CA: http://localhost:8081/ca-cert.pem |
 | Backend / Swagger | http://localhost:3000/docs | — |
+| Frontend (dashboard) | http://localhost:3001 | Next.js |
 | pgAdmin | http://localhost:5050 | admin@admin.com / admin (DB pwd: postgres) |
 | Postgres | localhost:5432 | postgres / postgres |
 

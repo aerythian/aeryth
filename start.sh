@@ -49,6 +49,7 @@ cat <<'EOF'
 ==================== AERY PRÊT ====================
   Proxy (LLM egress) ... http://localhost:8080  (CA: http://localhost:8081/ca-cert.pem)
   Backend API/Swagger .. http://localhost:3000/docs
+  Frontend ............. http://localhost:3001
   pgAdmin .............. http://localhost:5050  (admin@admin.com / admin, DB pwd: postgres)
   Postgres ............. localhost:5432  (postgres/postgres, db hackathon_db)
 
