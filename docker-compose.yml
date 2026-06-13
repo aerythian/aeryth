@@ -54,6 +54,8 @@ services:
       CORS_ORIGIN: "http://localhost:5173"
     ports:
       - "3000:3000"
+    # Si le backend crash au boot (DB pas prête), il redémarre au lieu de rester mort.
+    restart: unless-stopped
     depends_on:
       postgres:
         condition: service_healthy
