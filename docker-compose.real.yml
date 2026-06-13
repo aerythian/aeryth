@@ -1,0 +1,11 @@
+# Override pour capter le TRAFIC RÉEL du PC (pas la démo mock).
+# Usage: docker compose -f docker-compose.yml -f docker-compose.real.yml up -d proxy backend postgres pgadmin
+#
+# Différences vs démo:
+#  - retire NODE_TLS_REJECT_UNAUTHORIZED=0 (le proxy VALIDE les certs upstream → pas de faille MITM)
+#  - on ne lance pas mock-llm / mock-client (vrai trafic uniquement)
+services:
+  proxy:
+    environment:
+      # Vide la valeur dangereuse héritée du compose de base.
+      NODE_TLS_REJECT_UNAUTHORIZED: "1"
