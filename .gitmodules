@@ -4,3 +4,6 @@
 [submodule "proxy"]
 	path = proxy
 	url = git@github.com:hackathon-euratech26/aery-proxy.git
+[submodule "frontend"]
+	path = frontend
+	url = git@github.com:Bontar0/Aitoken.git
