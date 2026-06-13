@@ -24,7 +24,9 @@ services:
       # DÉMO UNIQUEMENT: mock-llm upstream auto-signé. Retirer en prod.
       NODE_TLS_REJECT_UNAUTHORIZED: "0"
     volumes:
-      - proxy-certs:/certs
+      # Bind mount (pas volume nommé): la CA persiste sur l'hôte, survit à down -v / rebuild.
+      # → installée UNE fois dans le trousseau, plus jamais de ERR_CERT_AUTHORITY_INVALID.
+      - ./proxy/certs:/certs
     ports:
       - "8080:8080" # proxy
       - "8081:8081" # admin (health + /ca-cert.pem)
@@ -119,5 +121,4 @@ services:
       - mock-llm
 
 volumes:
-  proxy-certs:
   postgres_data:
