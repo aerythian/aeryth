@@ -41,12 +41,17 @@ done
 # Services réels uniquement (proxy, backend, postgres, pgadmin) — PAS les mocks.
 docker compose -f docker-compose.yml -f docker-compose.real.yml up -d --build proxy backend postgres pgadmin frontend
 
+# Health check par HTTP (fiable, indépendant des logs/projet docker).
+# --noproxy '*' : si HTTPS_PROXY est exporté dans le shell (proxy-env.sh), les checks
+# localhost NE doivent PAS traverser le proxy Aery (sinon ils échouent → boucle infinie).
 echo "==> attente backend..."
-until docker compose logs backend 2>&1 | grep -q "running on port"; do sleep 3; done
+until curl -sf --noproxy '*' -o /dev/null http://localhost:3000/docs; do printf '.'; sleep 2; done
+echo " OK"
 
 # Le frontend fait un npm install au boot (~1min) avant que Next.js soit prêt.
 echo "==> attente frontend (npm install + next dev)..."
-until docker compose logs frontend 2>&1 | grep -q "Ready in"; do sleep 3; done
+until curl -sf --noproxy '*' -o /dev/null http://localhost:3001/; do printf '.'; sleep 2; done
+echo " OK"
 
 cat <<'EOF'
 

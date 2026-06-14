@@ -38,6 +38,10 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile.dev
+    # Charge backend/.env (OPENROUTER_PROVISIONING_KEY, etc.). Les clés listées dans
+    # `environment:` ci-dessous priment sur celles du fichier en cas de doublon.
+    env_file:
+      - ./backend/.env
     environment:
       NODE_ENV: development
       DB_HOST: postgres
@@ -53,7 +57,7 @@ services:
       CONTENT_ENCRYPTION_KEY: "0000000000000000000000000000000000000000000000000000000000000000"
       RAW_RETENTION_DAYS: "30"
       # PINECONE_API_KEY: "..."   # décommenter pour activer le vecteur (sinon no-op)
-      CORS_ORIGIN: "http://localhost:5173,http://localhost:3001"
+      CORS_ORIGIN: "http://localhost:5173,http://localhost:3001,http://localhost:3002"
     ports:
       - "3000:3000"
     # Si le backend crash au boot (DB pas prête), il redémarre au lieu de rester mort.
