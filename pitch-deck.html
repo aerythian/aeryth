@@ -462,6 +462,8 @@ ul.brut li::before { content: '▸'; color: var(--brutalist-accent); font-weight
   transition: all 0.12s;
 }
 #nav button:hover { background: var(--brutalist-accent); color: var(--brutalist-bg); border-color: var(--brutalist-accent); }
+#nav .nav-link { background: var(--brutalist-grid); color: var(--brutalist-accent); border: 1px solid var(--brutalist-accent); font-family: var(--font-macro); font-weight: 800; font-size: 11px; padding: 0.35rem 0.7rem; letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; transition: all 0.12s; }
+#nav .nav-link:hover { background: var(--brutalist-accent); color: var(--brutalist-bg); }
 #counter { font-variant-numeric: tabular-nums; color: var(--brutalist-muted); min-width: 6ch; text-align: center; }
 
 /* progress bar */
@@ -1364,6 +1366,7 @@ ul.brut li::before { content: '▸'; color: var(--brutalist-accent); font-weight
     <button id="nextBtn">Suiv →</button>
   </div>
   <div class="mid">
+    <a href="pitch-deck-lite.html" class="nav-link">Version 4 min →</a>
     <button id="gridBtn">Grille [G]</button>
     <button id="themeBtn">Thème</button>
     <button id="fsBtn">Plein écran [F]</button>
