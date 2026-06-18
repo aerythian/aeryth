@@ -7,9 +7,10 @@
 #  - kill switch FR13: POST /api/analytics/mode (rgpd|full)
 #
 # En prod: retirer mock-llm/mock-client, router le vrai egress des apps via le proxy.
+name: aeryth
 services:
   proxy:
-    build: ./proxy
+    build: ./aeryth-proxy
     environment:
       PROXY_PORT: "8080"
       PROXY_MODE: "rgpd" # défaut RGPD-friendly (FR13)
@@ -26,7 +27,7 @@ services:
     volumes:
       # Bind mount (pas volume nommé): la CA persiste sur l'hôte, survit à down -v / rebuild.
       # → installée UNE fois dans le trousseau, plus jamais de ERR_CERT_AUTHORITY_INVALID.
-      - ./proxy/certs:/certs
+      - ./aeryth-proxy/certs:/certs
     ports:
       - "8080:8080" # proxy
       - "8081:8081" # admin (health + /ca-cert.pem)
@@ -36,12 +37,12 @@ services:
 
   backend:
     build:
-      context: ./backend
+      context: ./aeryth-back
       dockerfile: Dockerfile.dev
     # Charge backend/.env (OPENROUTER_PROVISIONING_KEY, etc.). Les clés listées dans
     # `environment:` ci-dessous priment sur celles du fichier en cas de doublon.
     env_file:
-      - ./backend/.env
+      - ./aeryth-back/.env
     environment:
       NODE_ENV: development
       DB_HOST: postgres
@@ -70,13 +71,13 @@ services:
     # Next.js (ai-observatory). Dockerfile.dev = deps en couche Docker cachée:
     # npm ci ne re-tourne QUE si package.json change. Port 3001 (3000 = backend).
     build:
-      context: ./frontend
+      context: ./aeryth-web
       dockerfile: Dockerfile.dev
     working_dir: /app
     environment:
       NEXT_PUBLIC_API_URL: "http://localhost:3000"
     volumes:
-      - ./frontend:/app
+      - ./aeryth-web:/app
       - /app/node_modules
     ports:
       - "3001:3000"
@@ -121,7 +122,7 @@ services:
     working_dir: /app
     command: sh -c "npm i node-forge --no-save --silent && node mock-llm.mjs"
     volumes:
-      - ./proxy/mocks:/app
+      - ./aeryth-proxy/mocks:/app
     networks:
       default:
         aliases:
@@ -136,7 +137,7 @@ services:
       PROXY_PORT: "8080"
       NODE_TLS_REJECT_UNAUTHORIZED: "0"
     volumes:
-      - ./proxy/mocks:/app
+      - ./aeryth-proxy/mocks:/app
     depends_on:
       - proxy
       - mock-llm

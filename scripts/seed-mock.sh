@@ -15,7 +15,7 @@
 #   devices · ingestion_keys(some revoked)
 #
 # Idempotent: each run first removes its own previously-seeded demo data (tagged by the
-# @aery-demo.dev domain / 'Demo ' names / updatedBy='seed-mock') for that org, then reseeds.
+# @aeryth-demo.dev domain / 'Demo ' names / updatedBy='seed-mock') for that org, then reseeds.
 # Real owner account and any non-demo rows are left untouched.
 #
 # Usage:
@@ -32,12 +32,12 @@
 set -euo pipefail
 
 # ---- config -----------------------------------------------------------------
-PG_CONTAINER="${PG_CONTAINER:-aery-postgres-1}"
-BACKEND_CONTAINER="${BACKEND_CONTAINER:-aery-backend-1}"
+PG_CONTAINER="${PG_CONTAINER:-aeryth-postgres-1}"
+BACKEND_CONTAINER="${BACKEND_CONTAINER:-aeryth-backend-1}"
 DB_NAME="${DB_NAME:-hackathon_db}"
 DB_USER="${DB_USER:-postgres}"
 SEED_PASSWORD="${SEED_PASSWORD:-Password123!}"
-SEED_DOMAIN="${SEED_DOMAIN:-aery-demo.dev}"
+SEED_DOMAIN="${SEED_DOMAIN:-aeryth-demo.dev}"
 
 EVENTS=4000
 PROMPTS=180

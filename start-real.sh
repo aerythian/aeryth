@@ -18,14 +18,14 @@ fi
 # figé par aery et DÉTRUIT le travail local non commité (leçon apprise). On n'initialise
 # QUE les submodules réellement absents, puis on synchronise main proprement (ff-only),
 # sans jamais écraser un submodule sale ou en avance.
-for sub in backend frontend proxy; do
+for sub in aeryth-back aeryth-web aeryth-proxy; do
   if [ ! -e "$sub/.git" ]; then
     echo "  → init submodule manquant: $sub"
     git submodule update --init "$sub"
   fi
 done
 
-for sub in backend frontend proxy; do
+for sub in aeryth-back aeryth-web aeryth-proxy; do
   if [ -n "$(git -C "$sub" status --porcelain 2>/dev/null)" ]; then
     echo "  ⚠️  $sub a des changements non commités → on n'y touche pas (pas de pull)."
     continue
@@ -36,7 +36,7 @@ for sub in backend frontend proxy; do
     && echo "  ✓ $sub à jour (main)" \
     || echo "  ⚠️  $sub: pull non fast-forward → laissé tel quel."
 done
-[ -f backend/.env ] || { echo "backend/.env manquant — lance ./start.sh une fois d'abord."; exit 1; }
+[ -f aeryth-back/.env ] || { echo "aeryth-back/.env manquant — lance ./start.sh une fois d'abord."; exit 1; }
 
 # Services réels uniquement (proxy, backend, postgres, pgadmin) — PAS les mocks.
 docker compose -f docker-compose.yml -f docker-compose.real.yml up -d --build proxy backend postgres pgadmin frontend

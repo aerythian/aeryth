@@ -6,7 +6,7 @@
 set -euo pipefail
 
 CA_URL="http://localhost:8081/ca-cert.pem"
-CA_FILE="/tmp/aery-proxy-ca.pem"
+CA_FILE="/tmp/aeryth-proxy-ca.pem"
 CA_NAME="AI-Gov Proxy Root CA"
 
 if [ "${1:-}" = "--remove" ]; then

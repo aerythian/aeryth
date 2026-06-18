@@ -12,10 +12,10 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-PSQL=(docker exec aery-postgres-1 psql -U postgres -d hackathon_db)
+PSQL=(docker exec aeryth-postgres-1 psql -U postgres -d hackathon_db)
 
 if ! "${PSQL[@]}" -tAc "SELECT 1" >/dev/null 2>&1; then
-  echo "Postgres injoignable (conteneur aery-postgres-1 lancé ?). Lance ./start-real.sh d'abord."
+  echo "Postgres injoignable (conteneur aeryth-postgres-1 lancé ?). Lance ./start-real.sh d'abord."
   exit 1
 fi
 
