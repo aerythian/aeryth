@@ -1,9 +1,9 @@
 [submodule "backend"]
 	path = backend
-	url = git@github.com:hackathon-euratech26/backend-euratech26.git
+	url = git@github.com:aerythic/backend.git
 [submodule "proxy"]
 	path = proxy
-	url = git@github.com:hackathon-euratech26/aery-proxy.git
+	url = git@github.com:aerythic/proxy.git
 [submodule "frontend"]
 	path = frontend
-	url = git@github.com:Bontar0/Aitoken.git
+	url = git@github.com:aerythic/frontend.git
