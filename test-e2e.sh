@@ -25,14 +25,14 @@ INGEST_TOKEN="${INGEST_TOKEN:-dev-ingest-token}"
 MODEL="${OPENROUTER_MODEL:-openrouter/free}"
 EMAIL="${TEST_EMAIL:-e2e@aery.io}"
 PASSWORD="${TEST_PASSWORD:-Test1234!}"
-CA=/tmp/aery-e2e-ca.pem
+CA=/tmp/aeryth-e2e-ca.pem
 
 PASS=0; FAIL=0
 ok()   { echo "  ✅ $1"; PASS=$((PASS+1)); }
 ko()   { echo "  ❌ $1"; FAIL=$((FAIL+1)); }
 hr()   { echo; echo "=== $1 ==="; }
 
-psql_q() { docker exec aery-postgres-1 psql -U postgres -d hackathon_db -tAc "$1" 2>/dev/null; }
+psql_q() { docker exec aeryth-postgres-1 psql -U postgres -d hackathon_db -tAc "$1" 2>/dev/null; }
 
 # ----------------------------------------------------------------------------
 hr "0. Prérequis"

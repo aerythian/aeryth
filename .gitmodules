@@ -1,9 +1,9 @@
 [submodule "backend"]
-	path = backend
-	url = git@github.com:aerythic/backend.git
+	path = aeryth-back
+	url = git@github.com:aerythian/aeryth-back.git
 [submodule "proxy"]
-	path = proxy
-	url = git@github.com:aerythic/proxy.git
+	path = aeryth-proxy
+	url = git@github.com:aerythian/aeryth-proxy.git
 [submodule "frontend"]
-	path = frontend
-	url = git@github.com:aerythic/frontend.git
+	path = aeryth-web
+	url = git@github.com:aerythian/aeryth-web.git

@@ -16,8 +16,8 @@ echo "==> 1. Submodules (backend, proxy)"
 git submodule update --init --recursive
 
 echo "==> 2. .env backend (créé si absent)"
-if [ ! -f backend/.env ]; then
-  cat > backend/.env <<'EOF'
+if [ ! -f aeryth-back/.env ]; then
+  cat > aeryth-back/.env <<'EOF'
 NODE_ENV=development
 DB_HOST=postgres
 DB_PORT=5432
@@ -31,7 +31,7 @@ CONTENT_ENCRYPTION_KEY=000000000000000000000000000000000000000000000000000000000
 RAW_RETENTION_DAYS=30
 EMBEDDING_DIM=768
 EOF
-  echo "    backend/.env créé (valeurs de dev — à durcir en prod)."
+  echo "    aeryth-back/.env créé (valeurs de dev — à durcir en prod)."
 fi
 
 echo "==> 3. docker compose up"

@@ -25,7 +25,7 @@ export http_proxy="$PROXY_URL"
 export https_proxy="$PROXY_URL"
 
 # CA du proxy pour les libs qui ne lisent pas le trousseau système (Node, Python requests).
-CA_FILE="/tmp/aery-proxy-ca.pem"
+CA_FILE="/tmp/aeryth-proxy-ca.pem"
 curl -sf http://localhost:8081/ca-cert.pem -o "$CA_FILE" 2>/dev/null || true
 export NODE_EXTRA_CA_CERTS="$CA_FILE"
 export REQUESTS_CA_BUNDLE="$CA_FILE"
