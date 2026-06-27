@@ -68,14 +68,15 @@ services:
         condition: service_healthy
 
   frontend:
-    # Next.js (ai-observatory). Dockerfile.dev = deps en couche Docker cachée:
-    # npm ci ne re-tourne QUE si package.json change. Port 3001 (3000 = backend).
+    # Vite + React (aeryth-web). Dockerfile.dev = deps en couche Docker cachée:
+    # pnpm install ne re-tourne QUE si le lockfile change. Port 3001 (3000 = backend).
     build:
       context: ./aeryth-web
       dockerfile: Dockerfile.dev
     working_dir: /app
     environment:
-      NEXT_PUBLIC_API_URL: "http://localhost:3000"
+      # Exposé au build Vite via import.meta.env (préfixe VITE_ obligatoire).
+      VITE_API_URL: "http://localhost:3000"
     volumes:
       - ./aeryth-web:/app
       - /app/node_modules
