@@ -5,6 +5,7 @@ Suivi de la consommation LLM (tokens, coût, modèle, CO2), détection Shadow AI
 classification perso/pro — **sans instrumenter les applications** (interception réseau).
 
 Voir [PRD.md](PRD.md) pour le détail produit.
+Voir [TELEMETRY.md](TELEMETRY.md) pour connecter Aeryth à Grafana, Datadog et tout endpoint OTLP.
 
 ## Architecture
 
