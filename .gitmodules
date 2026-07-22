@@ -7,3 +7,6 @@
 [submodule "frontend"]
 	path = aeryth-web
 	url = git@github.com:aerythian/aeryth-web.git
+[submodule "aeryth-proxy-enterprise"]
+	path = aeryth-proxy-enterprise
+	url = https://github.com/aerythian/aeryth-proxy-enterprise.git
