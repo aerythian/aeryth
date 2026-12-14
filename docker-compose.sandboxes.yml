@@ -1,0 +1,42 @@
+services:
+  backend:
+    environment:
+      AERYTH_SANDBOX_RUNNER_URL: http://sandbox-runner:8091
+      AERYTH_SANDBOX_RUNNER_TOKEN: ${AERYTH_SANDBOX_RUNNER_TOKEN:?Set a private runner token}
+      AERYTH_SANDBOX_SECRET_KEY: ${AERYTH_SANDBOX_SECRET_KEY:?Set a 32-byte hex sandbox encryption key}
+    networks:
+      default: {}
+      sandbox-control: {}
+
+  sandbox-runner:
+    build:
+      context: ./aeryth-back/sandbox-runner
+      target: runner
+    environment:
+      AERYTH_SANDBOX_RUNNER_TOKEN: ${AERYTH_SANDBOX_RUNNER_TOKEN:?Set a private runner token}
+      AERYTH_SANDBOX_RUNNER_ID: ${COMPOSE_PROJECT_NAME:-aeryth}
+      AERYTH_SANDBOX_RELAY_CONTAINER: ${COMPOSE_PROJECT_NAME:-aeryth}-sandbox-gateway
+    networks: [sandbox-control]
+    volumes:
+      - ${AERYTH_SANDBOX_DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock
+    depends_on: [sandbox-gateway]
+    restart: unless-stopped
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+
+  sandbox-gateway:
+    build:
+      context: ./aeryth-back/sandbox-runner
+      target: relay
+    container_name: ${COMPOSE_PROJECT_NAME:-aeryth}-sandbox-gateway
+    environment:
+      AERYTH_SANDBOX_GATEWAY_UPSTREAM: http://backend:3000
+    networks: [sandbox-control]
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+networks:
+  sandbox-control:
+    internal: true

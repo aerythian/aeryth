@@ -28,7 +28,7 @@ cd aery
 ```
 
 Lance la stack complète **avec des mocks** (mock-client → proxy → mock-llm) pour voir
-le pipeline tourner sans config. Pour capter du **vrai trafic**, voir la section suivante.
+le pipeline tourner sans config. Pour capter du **vrai trafic**, voir la section sur la capture réseau.
 
 | Service | URL | Accès |
 |---------|-----|-------|
@@ -37,6 +37,31 @@ le pipeline tourner sans config. Pour capter du **vrai trafic**, voir la section
 | Frontend (dashboard) | http://localhost:3001 | Next.js |
 | pgAdmin | http://localhost:5050 | admin@admin.com / admin (DB pwd: postgres) |
 | Postgres | localhost:5432 | postgres / postgres |
+
+---
+
+## Passerelle d’inférence et bacs à sable
+
+La passerelle accepte les clients compatibles OpenAI sur `GET /v1/models` et `POST /v1/chat/completions`. Dans **API Gateway**, créez une route en associant un alias de modèle à un connecteur et à un identifiant de modèle, puis générez une clé d’accès. Chaque route peut imposer une résidence UE et une cible privée, avec une destination de repli. Les modèles compatibles peuvent recevoir des images ou de l’audio encodés en base64. Les réponses SSE sont relayées en direct.
+
+Configurez `TOGETHER_API_KEY`, `COHERE_API_KEY`, `OPENAI_API_KEY` ou `MISTRAL_API_KEY` dans l’environnement privé du backend pour activer les connecteurs hébergés. Pour une instance Ollama ou vLLM, ajoutez un connecteur dans `aeryth-back/.env` en utilisant une adresse accessible depuis le backend.
+
+```dotenv
+AERYTH_GATEWAY_CONNECTORS='[{"id":"local-ollama","label":"Local Ollama","baseUrl":"http://ollama:11434/v1","region":"eu","private":true,"streamUsage":true}]'
+```
+
+Utilisez la région réelle de votre déploiement. Un connecteur privé peut utiliser HTTP sur un réseau privé. Les connecteurs qui nécessitent une authentification peuvent définir `keyEnv` sur le nom d’une variable privée contenant leur clé. Les jetons, latences et décisions de routage alimentent le journal et les graphiques de la passerelle.
+
+Les bacs à sable utilisent les images Docker `python:3.12-slim` et `node:22-alpine`. Téléchargez-les avant les premiers runs. Générez deux valeurs distinctes avec `openssl rand -hex 32` et placez-les dans le `.env` ignoré à la racine sous `AERYTH_SANDBOX_RUNNER_TOKEN` et `AERYTH_SANDBOX_SECRET_KEY`.
+
+```bash
+docker pull python:3.12-slim
+docker pull node:22-alpine
+docker compose -f docker-compose.yml -f docker-compose.sandboxes.yml up -d --build \
+  postgres backend frontend sandbox-gateway sandbox-runner
+```
+
+Le moteur Docker doit prendre en charge les réseaux bridge internes en mode `isolated`. Seul le runner de confiance monte le socket Docker. Chaque workload s’exécute dans un conteneur non privilégié avec un système de fichiers racine en lecture seule, des limites de ressources et un délai d’arrêt. Le mode passerelle lui donne un accès limité à l’alias choisi via `AERYTH_GATEWAY_URL`, `AERYTH_GATEWAY_MODEL` et `AERYTH_GATEWAY_TOKEN`. Le mode hors ligne désactive le réseau. Les secrets sont chiffrés en base et injectés au lancement. Les valeurs exactes sont masquées dans les logs.
 
 ---
 
