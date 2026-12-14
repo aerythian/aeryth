@@ -51,7 +51,7 @@ services:
       DB_PASSWORD: postgres
       DB_NAME: hackathon_db
       JWT_SECRET: dev-jwt-secret
-      # Clé dummy non-vide: l'AiService exige sa présence au boot.
+      # Démo sans clé par défaut. Pour Gemini, définir GOOGLE_AI_API_KEY dans le .env local ignoré.
       GOOGLE_AI_API_KEY: "${GOOGLE_AI_API_KEY:-dummy-key-for-boot}"
       INGEST_TOKEN: dev-ingest-token
       # Clé de chiffrement du prompt brut (32 bytes hex). Régénérer en prod.
